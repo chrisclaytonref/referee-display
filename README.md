@@ -1,5 +1,7 @@
 # Referee Appointment Display
 
+![How to install the app and load an appointments file](guide/install-and-load-guide.png)
+
 Shows the referee appointments on the referee-room TV, and lets the supervisor fix names on the laptop.
 
 Works in **Microsoft Edge** or **Google Chrome**, on Windows or Mac. No internet is needed and nothing needs installing.
