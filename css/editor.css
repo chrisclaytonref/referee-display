@@ -372,6 +372,14 @@ dialog h3 { margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--
   * { transition: none !important; }
 }
 
+/* Narrower laptop screens (about 1400px and below): the buttons move onto
+   their own line under the teams, so nothing runs off the right edge. */
+@media (max-width: 1400px) {
+  .round-head,
+  .game { grid-template-columns: 34px minmax(200px, 1.5fr) minmax(140px, 1fr) minmax(140px, 1fr); }
+  .actions { grid-column: 2 / -1; justify-content: flex-start; flex-wrap: wrap; }
+}
+
 @media (max-width: 1100px) {
   .round-head { display: none; }
   .game { grid-template-columns: 34px 1fr 1fr; }
