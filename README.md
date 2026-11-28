@@ -6,7 +6,7 @@ Works in **Microsoft Edge** or **Google Chrome**, on Windows or Mac. No internet
 
 ## Installing it (once per laptop)
 
-**Recommended: install from the web.** Open the program's web address in Microsoft Edge, then click **Install app** at the bottom of the venue list (or the install icon in Edge's address bar). It then opens from the Start menu or a desktop icon like any other program, works with no internet, and updates itself: when a new version is out, a green **Update now** message appears at the top. The internet is only needed for the first install and to pick up updates.
+**Recommended: install from the web.** Open **https://chrisclaytonref.github.io/referee-display/** in Microsoft Edge, then click **Install app** at the bottom of the venue list (or the install icon in Edge's address bar). It then opens from the Start menu or a desktop icon like any other program, works with no internet, and updates itself: when a new version is out, a green **Update now** message appears at the top. The internet is only needed for the first install and to pick up updates.
 
 **No internet at all?** Download the offline zip from the same web address, right-click it, choose **Extract All…**, and double-click `index.html`. This copy doesn't update itself.
 
