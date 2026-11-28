@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Referee Display</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="img/icon-64.png">
+  <link rel="icon" type="image/png" sizes="256x256" href="img/icon-256.png">
+  <link rel="apple-touch-icon" href="img/icon-256.png">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/display.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img class="logo" src="img/waverley-officials.png" alt="Waverley Officials">
+      <div class="venue" id="venue"></div>
+    </div>
+    <div class="next-round">
+      <span class="label" id="label"></span>
+      <span class="countdown" id="countdown"></span>
+    </div>
+    <div class="clock-wrap">
+      <span class="preview" id="preview" hidden>PREVIEW TIME</span>
+      <span class="clock" id="clock"></span>
+    </div>
+  </header>
+  <main class="scroller" id="scroller" tabindex="0"></main>
+  <div class="message" id="message" hidden></div>
+  <div class="offline" id="offline" hidden>Lost contact with the editor. Open the display again from the editor window.</div>
+
+  <script src="js/schedule.js"></script>
+  <script src="js/display-view.js"></script>
+  <script src="js/channel.js"></script>
+  <script src="js/display.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Referee Appointments</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="img/icon-64.png">
+  <link rel="icon" type="image/png" sizes="256x256" href="img/icon-256.png">
+  <link rel="apple-touch-icon" href="img/icon-256.png">
+  <meta name="theme-color" content="#00563b">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/editor.css">
+  <script>
+    // Apply the saved theme and sidebar state before the page paints, so nothing flashes.
+    try {
+      var t = localStorage.getItem('rad.theme');
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      if (localStorage.getItem('rad.sidebar') === 'hidden') document.documentElement.dataset.sidebar = 'hidden';
+    } catch (e) { /* storage unavailable: use the defaults */ }
+  </script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Venues and settings">
+      <img class="logo" src="img/waverley-officials.png" alt="Waverley Officials">
+
+      <nav class="venues" aria-label="Venue">
+        <div class="side-label">Venue</div>
+        <div class="venue-list" id="venue-list">
+          <p class="side-empty">Load a file to see its venues.</p>
+        </div>
+      </nav>
+
+      <div class="side-tools">
+        <label class="field" id="date-wrap" hidden><span>Date</span><select id="date"></select></label>
+        <label class="field"><span>Pretend it's</span><input type="time" id="pretend"></label>
+        <button type="button" id="real-time" hidden>Use real time</button>
+        <div class="field">
+          <span>Settings</span>
+          <div class="settings-io">
+            <button type="button" id="export-settings" title="Save remembered names, problem teams, walkovers and shot clocks to a file">Export</button>
+            <label class="button" title="Add settings from a file exported on another laptop">Import<input type="file" id="import-settings" accept=".json,application/json" hidden></label>
+          </div>
+        </div>
+        <button type="button" id="install-app" class="primary" hidden>Install app</button>
+        <label class="field"><span>Theme</span>
+          <select id="theme">
+            <option value="auto">Auto</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="bar">
+        <!-- Icon: Phosphor "sidebar-simple" (MIT, img/icons/LICENSE-Phosphor.txt) -->
+        <button type="button" class="icon-btn" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" title="Hide the venue list">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,56H80V200H40ZM216,200H96V56H216V200Z"/></svg>
+          <span class="visually-hidden" id="sidebar-toggle-label">Hide the venue list</span>
+        </button>
+        <div class="title">
+          <h1 id="title">Referee Appointments</h1>
+          <p class="summary" id="summary">Load an appointments file to start.</p>
+        </div>
+        <span class="badge" id="preview-badge" hidden></span>
+        <div class="actions-bar">
+          <label class="button">Load file<input type="file" id="file" accept=".xlsx" hidden></label>
+          <button type="button" id="replace" disabled>Replace official</button>
+          <button type="button" id="open-display" disabled>Open display</button>
+          <button type="button" id="save" class="primary" disabled>Save to Excel</button>
+        </div>
+      </header>
+
+      <div id="banners"></div>
+
+      <main id="games">
+        <div class="empty-state">
+          <img class="logo" src="img/waverley-officials.png" alt="Waverley Officials">
+          <p><strong>Load an appointments file (.xlsx) to start.</strong></p>
+          <p>Click <em>Load file</em>, or drag the file onto this window.</p>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="replace-dialog">
+    <form method="dialog" id="replace-form">
+      <h2>Replace official</h2>
+      <p class="hint">Swaps one person for another in all of their remaining games at this venue today. The replacement takes the same role in each game.</p>
+      <label class="stack">Replace <input type="text" id="replace-from" placeholder="Who is out?"></label>
+      <label class="stack">With <input type="text" id="replace-to" placeholder="Who is in?"></label>
+      <label class="stack">From <select id="replace-start"></select></label>
+      <p class="hint" id="replace-none" hidden>No rounds left to change today.</p>
+      <h3>Games that will change</h3>
+      <ul id="replace-preview" class="preview-list"></ul>
+      <div class="dialog-buttons">
+        <button type="button" id="replace-cancel">Cancel</button>
+        <button type="button" id="replace-apply" class="primary">Apply</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="vendor/exceljs.min.js"></script>
+  <script src="js/schedule.js"></script>
+  <script src="js/names.js"></script>
+  <script src="js/edits.js"></script>
+  <script src="js/workbook.js"></script>
+  <script src="js/display-view.js"></script>
+  <script src="js/channel.js"></script>
+  <script src="js/autocomplete.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/editor.js"></script>
+  <script src="js/pwa.js"></script>
+</body>
+</html>

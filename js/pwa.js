@@ -1,0 +1,82 @@
+// Web version only (does nothing when opened as a local file from the zip):
+// makes the program installable, lets it run offline, and offers updates.
+// The offline worker (sw.js) is generated when the site is published.
+(function () {
+  'use strict';
+
+  if (!/^https?:$/.test(location.protocol) || !('serviceWorker' in navigator)) return;
+
+  var isEditor = !!document.getElementById('games');
+  var UPDATE_CHECK_MS = 30 * 60 * 1000;
+
+  // Describe the app to the browser so Edge/Chrome offer "Install".
+  var manifest = document.createElement('link');
+  manifest.rel = 'manifest';
+  manifest.href = 'manifest.webmanifest';
+  document.head.appendChild(manifest);
+
+  // When a new version takes over: the TV reloads itself (it reconnects to the
+  // editor on its own); the editor reloads only when the supervisor says so.
+  var reloading = false;
+  var hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    // The very first install also "changes" the controller; no reload needed then.
+    if (!hadController) { hadController = true; return; }
+    if (reloading) return;
+    reloading = true;
+    location.reload();
+  });
+
+  function showUpdateBanner(worker) {
+    var banners = document.getElementById('banners');
+    if (!banners || document.getElementById('update-banner')) return;
+    var b = document.createElement('div');
+    b.className = 'banner ok';
+    b.id = 'update-banner';
+    b.appendChild(document.createTextNode('A new version of the program is ready. '));
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'primary';
+    btn.textContent = 'Update now';
+    btn.addEventListener('click', function () { worker.postMessage('skipWaiting'); });
+    b.appendChild(btn);
+    banners.prepend(b);
+  }
+
+  function watchForUpdate(reg) {
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdateBanner(reg.waiting);
+    reg.addEventListener('updatefound', function () {
+      var w = reg.installing;
+      if (!w) return;
+      w.addEventListener('statechange', function () {
+        if (w.state === 'installed' && navigator.serviceWorker.controller) {
+          if (isEditor) showUpdateBanner(w);
+          else w.postMessage('skipWaiting'); // the TV just updates
+        }
+      });
+    });
+  }
+
+  navigator.serviceWorker.register('sw.js').then(function (reg) {
+    watchForUpdate(reg);
+    setInterval(function () { reg.update().catch(function () {}); }, UPDATE_CHECK_MS);
+  }).catch(function () { /* no offline worker yet (e.g. not published): run normally */ });
+
+  // Offer an "Install app" button in the editor when the browser allows it.
+  var installBtn = document.getElementById('install-app');
+  var deferred = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+    if (installBtn) installBtn.hidden = false;
+  });
+  if (installBtn) {
+    installBtn.addEventListener('click', function () {
+      if (!deferred) return;
+      deferred.prompt();
+      deferred = null;
+      installBtn.hidden = true;
+    });
+  }
+  window.addEventListener('appinstalled', function () { if (installBtn) installBtn.hidden = true; });
+})();

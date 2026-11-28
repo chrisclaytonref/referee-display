@@ -1,0 +1,111 @@
+// Type-ahead name box. One shared suggestion list follows whichever input has focus.
+// Free text is always allowed: the list ends with a "Use … as typed" option, so a
+// new person whose name starts like a rostered one can still be entered exactly.
+(function (root) {
+  'use strict';
+
+  var Names = root.RAD.Names;
+  var MAX_SUGGESTIONS = 8;
+
+  var list = null;
+  var current = null; // { input, items: [{label, value}], active, onCommit }
+
+  function ensureList() {
+    if (list) return list;
+    list = document.createElement('ul');
+    list.className = 'ac-list';
+    list.hidden = true;
+    list.setAttribute('role', 'listbox');
+    list.addEventListener('mousedown', function (e) {
+      var li = e.target.closest('li');
+      if (!li || !current) return;
+      e.preventDefault();
+      commit(current, current.items[Number(li.dataset.index)].value);
+    });
+    document.body.appendChild(list);
+    window.addEventListener('resize', close);
+    return list;
+  }
+
+  function close() {
+    if (list) list.hidden = true;
+    if (current) { current.items = []; current.active = -1; }
+  }
+
+  function renderList(w) {
+    ensureList();
+    list.innerHTML = '';
+    w.items.forEach(function (item, i) {
+      var li = document.createElement('li');
+      li.textContent = item.label;
+      li.dataset.index = String(i);
+      li.setAttribute('role', 'option');
+      li.className = (item.typed ? 'typed' : '') + (i === w.active ? ' active' : '');
+      list.appendChild(li);
+    });
+    if (!w.items.length) { list.hidden = true; return; }
+    var r = w.input.getBoundingClientRect();
+    list.style.left = (r.left + window.scrollX) + 'px';
+    list.style.top = (r.bottom + window.scrollY + 2) + 'px';
+    list.style.minWidth = r.width + 'px';
+    list.hidden = false;
+  }
+
+  function update(w) {
+    var typed = w.input.value;
+    var names = Names.suggest(typed, w.getPool(), MAX_SUGGESTIONS);
+    var exact = names.some(function (n) { return Names.sameName(n, typed); });
+    if (names.length === 1 && exact) names = [];
+    var items = names.map(function (n) { return { label: n, value: n }; });
+    if (items.length && !exact) {
+      var t = Names.normalize(typed);
+      items.push({ label: 'Use "' + t + '" as typed', value: t, typed: true });
+    }
+    w.items = items;
+    w.active = items.length ? 0 : -1;
+    renderList(w);
+  }
+
+  function commit(w, value) {
+    w.input.value = value;
+    close();
+    w.onCommit(value);
+  }
+
+  function attach(input, getPool, onCommit) {
+    var w = { input: input, getPool: getPool, onCommit: onCommit, items: [], active: -1 };
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('spellcheck', 'false');
+
+    input.addEventListener('focus', function () { current = w; });
+    input.addEventListener('input', function () { current = w; update(w); });
+    input.addEventListener('keydown', function (e) {
+      var open = list && !list.hidden && current === w && w.items.length;
+      if (e.key === 'ArrowDown' && open) {
+        e.preventDefault();
+        w.active = (w.active + 1) % w.items.length;
+        renderList(w);
+      } else if (e.key === 'ArrowUp' && open) {
+        e.preventDefault();
+        w.active = (w.active - 1 + w.items.length) % w.items.length;
+        renderList(w);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        commit(w, open && w.active >= 0 ? w.items[w.active].value : input.value);
+      } else if (e.key === 'Tab' && open && w.active >= 0) {
+        commit(w, w.items[w.active].value);
+      } else if (e.key === 'Escape' && open) {
+        // Close just the suggestions, not a surrounding dialog.
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    });
+    input.addEventListener('blur', function () {
+      if (current === w) close();
+      onCommit(input.value);
+    });
+  }
+
+  root.RAD = Object.assign(root.RAD || {}, { Autocomplete: { attach: attach } });
+})(typeof self !== 'undefined' ? self : this);

@@ -1,0 +1,441 @@
+/* TV display: "Broadcast" style. Condensed scoreboard type, slanted court tabs,
+   Waverley orange used only as an accent (the countdown tab). Each highlighted
+   game gets a full coloured outline: NOW green, NEXT yellow, walkover red.
+   Problem teams are orange. */
+:root {
+  --bg: #0a110e;
+  --head: #0e1613;
+  --tab: #17251e;
+  --panel: #131c18;
+  --panel-now: #0d2a1a;
+  --panel-next: #2a2407;
+  --line: #24312b;
+  --text: #f1f5f2;
+  --muted: #8b9c93;
+  --soft: #c2cec8;
+  --now: #1fe36f;
+  --next: #ffcc1a;
+  --brand-orange: #f26a12;
+  --problem: #ff7a1a;
+  --walkover: #ff2e48;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Barlow", "Segoe UI", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header bar */
+.top {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 2.4vw;
+  padding: 0.9vw 1.8vw;
+  background: var(--head);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 1.2vw;
+  min-width: 0;
+}
+
+.brand .logo {
+  height: clamp(28px, 2.9vw, 80px);
+  width: auto;
+  display: block;
+}
+
+.venue {
+  font-family: var(--display);
+  font-size: clamp(16px, 1.5vw, 42px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The countdown sits in a slanted orange tab, like the logo's "Officials" tab. */
+.next-round {
+  display: flex;
+  align-items: center;
+  gap: 1.2vw;
+  padding: 0.3vw 1.8vw;
+  background: var(--brand-orange);
+  transform: skewX(-14deg);
+  white-space: nowrap;
+}
+
+.next-round > * { transform: skewX(14deg); }
+.next-round:has(.label:empty) { display: none; }
+
+.next-round .label {
+  font-family: var(--display);
+  font-size: clamp(18px, 1.6vw, 46px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #1b0e04;
+}
+
+.next-round .countdown {
+  font-family: var(--display);
+  font-size: clamp(30px, 3.4vw, 96px);
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.next-round .countdown:empty { display: none; }
+
+.next-round .cd-pre {
+  font-size: 0.42em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #1b0e04;
+  margin-right: 0.35em;
+  vertical-align: 0.35em;
+}
+
+.clock-wrap {
+  justify-self: end;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+}
+
+.clock {
+  font-family: var(--display);
+  font-size: clamp(20px, 2.3vw, 64px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.preview {
+  font-family: var(--display);
+  font-size: clamp(12px, 0.95vw, 28px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text);
+  border: 1px solid var(--muted);
+  padding: 0.15em 0.6em;
+}
+
+/* Scrolling games area */
+.scroller {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  outline: none;
+  padding: 0 1.4vw 2vh;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: 10vw repeat(var(--courts), minmax(0, 1fr));
+  gap: 0.6vw;
+  align-items: stretch;
+}
+
+.corner,
+.court-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  padding: 0.8vw 0 0.5vw;
+}
+
+/* Slanted court tab drawn behind the label, so the sticky header stays opaque. */
+.court-head {
+  isolation: isolate;
+  text-align: center;
+  font-family: var(--display);
+  font-size: clamp(20px, 2.1vw, 60px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.court-head::before {
+  content: "";
+  position: absolute;
+  inset: 0.8vw 0 0.5vw;
+  z-index: -1;
+  background: var(--tab);
+  clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
+}
+
+.round-label {
+  align-self: start;
+  padding-top: 0.4vw;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rl-time {
+  font-family: var(--display);
+  font-size: clamp(18px, 2.1vw, 58px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rl-state {
+  font-family: var(--display);
+  font-size: clamp(12px, 1vw, 28px);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  margin-top: 0.15em;
+}
+
+.round-label.now .rl-time, .round-label.now .rl-state { color: var(--now); }
+.round-label.next .rl-time, .round-label.next .rl-state { color: var(--next); }
+.round-label.past { opacity: 0.35; }
+
+/* Officials working today who aren't rostered in this round. */
+.rl-off {
+  margin-top: 0.7vw;
+  font-size: clamp(11px, 0.74vw, 21px);
+  line-height: 1.3;
+  color: var(--soft);
+}
+
+.rl-off-title {
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.25em;
+}
+
+/* Names flow several to a line so a long list doesn't stretch the row. */
+.rl-off > div:not(.rl-off-title) {
+  display: inline-block;
+  max-width: 100%;
+  margin-right: 0.35em;
+}
+.rl-off > div:not(.rl-off-title):not(:last-child)::after {
+  content: " ·";
+  color: var(--muted);
+}
+
+/* Game cards: a full coloured outline shows the round's status. */
+.card {
+  background: var(--panel);
+  border: max(2px, 0.16vw) solid var(--line);
+  border-radius: 0.4vw;
+  padding: 0.6vw 0.8vw 0.7vw;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
+.card .division {
+  font-size: clamp(12px, 0.95vw, 28px);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.card .teams {
+  font-size: clamp(15px, 1.25vw, 36px); /* same size in every round */
+  font-weight: 500;
+  margin: 0.3em 0 0.45em;
+}
+
+.card .vs { color: var(--muted); font-weight: 500; }
+
+/* Teams marked as a problem (behaviour) on the laptop. */
+.card .team.problem { color: var(--problem); }
+
+.card .main-off {
+  /* One size for every name, small enough that most fit on one line at
+     6 courts; the occasional long name wraps rather than shrinking. */
+  font-family: var(--display);
+  font-size: clamp(16px, 1.4vw, 40px);
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  line-height: 1.22;
+}
+
+.card .extra-off {
+  /* One line per trainee/coach/scorer; the last resort for a very long name is "…". */
+  font-size: clamp(12px, 1vw, 28px);
+  font-weight: 500;
+  color: var(--soft);
+  margin-top: 0.15em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card .role-tag {
+  font-family: var(--display);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.card .none-off {
+  font-family: var(--display);
+  font-size: clamp(16px, 1.4vw, 40px);
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Shot clock games: a clock icon and "24 second shot clock", left-aligned under the division. */
+.card .shot-clock {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  margin-top: 0.15em;
+  font-family: var(--display);
+  font-size: clamp(13px, 1.05vw, 30px);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #6fd3ff;
+}
+
+.card .shot-clock .clock-icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+}
+
+.solo {
+  display: inline-block;
+  font-size: 0.55em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text);
+  border: 1px solid var(--muted);
+  padding: 0.05em 0.4em;
+  vertical-align: middle;
+}
+
+.card.now {
+  background: var(--panel-now);
+  border-color: var(--now);
+}
+
+.card.next {
+  background: var(--panel-next);
+  border-color: var(--next);
+  box-shadow: 0 0 1vw rgba(255, 204, 26, 0.16);
+}
+
+.card.later { opacity: 0.72; }
+.card.past { opacity: 0.35; }
+
+.card.no-officials {
+  filter: grayscale(1);
+  opacity: 0.4;
+  box-shadow: none;
+}
+
+/* Marked as a walkover on the laptop. */
+.card.walkover,
+.card.now.walkover,
+.card.next.walkover {
+  background: #300a11;
+  border-color: var(--walkover);
+  box-shadow: none;
+}
+
+.card.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: clamp(20px, 1.9vw, 52px);
+  background: transparent;
+  border-style: dashed;
+  min-height: 4vw;
+}
+
+/* Two games listed in the same court and time (usually one is a forfeit). */
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4vw;
+  min-width: 0;
+}
+
+/* A new round slides gently into place. Off for anyone who prefers less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .board.entering .card.now,
+  .board.entering .card.next {
+    animation: round-enter 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+}
+
+@keyframes round-enter {
+  from { opacity: 0; transform: translateY(1.2vw); }
+}
+
+.no-games,
+.message {
+  font-family: var(--display);
+  font-size: clamp(22px, 2.6vw, 72px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  text-align: center;
+  padding: 20vh 4vw;
+}
+
+.message {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 10;
+}
+
+.offline {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 11;
+  padding: 0.6vh 1.6vw;
+  background: #b42318;
+  color: #fff;
+  font-size: clamp(16px, 1.35vw, 36px);
+  font-weight: 700;
+  text-align: center;
+}
