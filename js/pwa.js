@@ -9,6 +9,11 @@
   var isEditor = !!document.getElementById('games');
   var UPDATE_CHECK_MS = 30 * 60 * 1000;
 
+  // Anonymous counts (see usage.js): which page opened, and whether from the installed app.
+  function track(event, title) { if (window.RAD && RAD.Usage) RAD.Usage.track(event, title); }
+  var installed = window.matchMedia && matchMedia('(display-mode: standalone)').matches;
+  track(isEditor ? 'editor-opened' : 'display-opened', installed ? 'installed app' : 'browser tab');
+
   // Describe the app to the browser so Edge/Chrome offer "Install".
   var manifest = document.createElement('link');
   manifest.rel = 'manifest';
@@ -38,7 +43,7 @@
     btn.type = 'button';
     btn.className = 'primary';
     btn.textContent = 'Update now';
-    btn.addEventListener('click', function () { worker.postMessage('skipWaiting'); });
+    btn.addEventListener('click', function () { track('update-installed'); worker.postMessage('skipWaiting'); });
     b.appendChild(btn);
     banners.prepend(b);
   }
@@ -78,5 +83,8 @@
       installBtn.hidden = true;
     });
   }
-  window.addEventListener('appinstalled', function () { if (installBtn) installBtn.hidden = true; });
+  window.addEventListener('appinstalled', function () {
+    if (installBtn) installBtn.hidden = true;
+    track('app-installed');
+  });
 })();

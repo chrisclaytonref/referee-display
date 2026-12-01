@@ -187,6 +187,7 @@
     showUnreadableTimes(result.games);
     render();
     hub.broadcast();
+    if (RAD.Usage) RAD.Usage.track('file-loaded');
   }
 
   function showUnreadableTimes(games) {

@@ -42,5 +42,6 @@ Works in **Microsoft Edge** or **Google Chrome**, on Windows or Mac. No internet
 - **Checking the TV before a session:** type a time into **Pretend it's** (at the bottom of the venue list) (e.g. 7:36 PM) to see what the TV will show then. Click **Use real time** when you're done. The TV shows a *PREVIEW TIME* tag while this is on.
 - **Dark mode:** the editor follows the laptop's light/dark setting. Use **Theme** at the bottom of the venue list to force Light or Dark, and it remembers your choice. The TV is always dark.
 - **Round changes on the TV:** when a new round starts, its boxes slide gently into place. This is switched off automatically on laptops set to reduce motion.
+- **Anonymous usage counts:** the web version counts how often it's opened, a file is loaded and the TV is opened, so we know it's being used. Only the name of the action is sent. No referee names, teams, venues or file contents ever leave the laptop. Nothing is counted when offline or in the zip version.
 - If the file's date isn't today, a yellow note says so. The TV still uses the times as if the games were today.
 - If **Open display** does nothing, the browser may have blocked the pop-up. Allow pop-ups for this page and try again.
