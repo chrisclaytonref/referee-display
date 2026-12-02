@@ -11,8 +11,10 @@
   var TICK_MS = 1000;
 
   var params = new URLSearchParams(location.search);
-  var venue = params.get('venue') || '';
-  var date = params.get('date') || '';
+  // Which venue this TV shows. The editor can switch it while it's open.
+  var target = { venue: params.get('venue') || '', date: params.get('date') || '' };
+  var openedOnTv = params.get('tv') === '1';
+  var FULLSCREEN_HINT_AFTER_MS = 1500;
 
   var el = {
     venue: document.getElementById('venue'),
@@ -22,7 +24,8 @@
     preview: document.getElementById('preview'),
     scroller: document.getElementById('scroller'),
     message: document.getElementById('message'),
-    offline: document.getElementById('offline')
+    offline: document.getElementById('offline'),
+    fsHint: document.getElementById('fs-hint')
   };
 
   var board = S.buildBoard([]);
@@ -35,8 +38,11 @@
   var needsJump = true;
   var lastStateAt = null;
 
-  document.title = venue ? venue + ' · Referee Display' : 'Referee Display';
-  el.venue.textContent = venue;
+  function showVenueName() {
+    document.title = target.venue ? target.venue + ' · Referee Display' : 'Referee Display';
+    el.venue.textContent = target.venue;
+  }
+  showVenueName();
 
   function showMessage(text) {
     el.message.textContent = text;
@@ -118,24 +124,24 @@
     var key = dataVersion + '|' + ph.state + '|' + ph.nowIndex + '|' + ph.nextIndex;
     if (key !== renderedKey) {
       var keepTop = el.scroller.scrollTop;
-      el.scroller.innerHTML = V.boardHTML(board, ph, venue, date);
+      el.scroller.innerHTML = V.boardHTML(board, ph, target.venue, target.date);
       el.scroller.scrollTop = keepTop;
       // When the round rolls over, the new NOW and NEXT boxes slide in, court by court.
       if (lastNowIndex !== null && ph.nowIndex !== lastNowIndex) animateRoundChange();
       renderedKey = key;
     }
 
-    var target = targetIndex(ph);
-    if (target < 0) return;
+    var round = targetIndex(ph);
+    if (round < 0) return;
     if (needsJump) {
       needsJump = false;
       lastNowIndex = ph.nowIndex;
-      scrollToRound(target, false);
+      scrollToRound(round, false);
     } else if (ph.nowIndex !== lastNowIndex) {
       lastNowIndex = ph.nowIndex;
-      scrollToRound(target, true);
+      scrollToRound(round, true);
     } else if (Date.now() - lastUserActivity > AUTO_RETURN_MS) {
-      scrollToRound(target, true);
+      scrollToRound(round, true);
     }
   }
 
@@ -149,10 +155,51 @@
 
   document.addEventListener('dblclick', function () {
     if (document.fullscreenElement) document.exitFullscreen();
-    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    else goFullscreen();
   });
 
-  if (RAD.Channel.connectDisplay(window, venue, date, onState)) {
+  function goFullscreen() {
+    var root = document.documentElement;
+    if (document.fullscreenElement || !root.requestFullscreen) return Promise.resolve();
+    try {
+      return root.requestFullscreen().catch(function () { /* needs a click: the hint covers it */ });
+    } catch (e) {
+      return Promise.resolve();
+    }
+  }
+
+  // Opened straight onto the TV: try to go full screen by itself. If the browser
+  // wants a click first, cover the screen with "Click anywhere to go full screen".
+  if (openedOnTv) {
+    goFullscreen();
+    setTimeout(function () { if (!document.fullscreenElement) el.fsHint.hidden = false; }, FULLSCREEN_HINT_AFTER_MS);
+  }
+  el.fsHint.addEventListener('click', function () {
+    el.fsHint.hidden = true;
+    goFullscreen();
+  });
+  document.addEventListener('fullscreenchange', function () {
+    if (document.fullscreenElement) el.fsHint.hidden = true;
+  });
+
+  // The editor switched this TV to another venue: start afresh with its games.
+  function onShow() {
+    var url = new URL(location.href);
+    url.searchParams.set('venue', target.venue);
+    url.searchParams.set('date', target.date);
+    try { history.replaceState(null, '', url.toString()); } catch (e) { /* local file: fine either way */ }
+    showVenueName();
+    lastSignature = '';
+    board = S.buildBoard([]);
+    roundLen = S.roundLength([]);
+    dataVersion++;
+    needsJump = true;
+    lastNowIndex = null;
+    showMessage('Waiting for the editor…');
+    tick();
+  }
+
+  if (RAD.Channel.connectDisplay(window, target, { onState: onState, onShow: onShow, onFullscreen: goFullscreen })) {
     showMessage('Waiting for the editor…');
   } else {
     showMessage('Open the display from the editor window.');

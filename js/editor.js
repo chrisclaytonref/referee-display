@@ -55,6 +55,9 @@
     date: $('date'),
     dateWrap: $('date-wrap'),
     openDisplay: $('open-display'),
+    undo: $('undo'),
+    tvPanel: $('tv-panel'),
+    tvList: $('tv-list'),
     replace: $('replace'),
     save: $('save'),
     pretend: $('pretend'),
@@ -131,7 +134,29 @@
       games: S.gamesFor(app.state.games, venue, date).filter(function (g) { return !g.hidden; }),
       clockOffsetMs: app.clockOffsetMs
     };
-  });
+  }, renderTvList);
+  setInterval(hub.prune, 2000);
+
+  // "On the TV" in the sidebar: each open display, with the venue it shows.
+  // Picking another venue switches that TV straight away.
+  function renderTvList(displays) {
+    displays = displays || hub.displays();
+    ui.tvPanel.hidden = !displays.length || !app.state;
+    ui.tvList.innerHTML = '';
+    if (ui.tvPanel.hidden) return;
+    var venues = S.listVenues(app.state.games.filter(function (g) { return g.date === app.date; }));
+    displays.forEach(function (d) {
+      var label = el('label', 'field');
+      label.appendChild(el('span', null, displays.length === 1 ? 'TV display' : 'TV display ' + d.number));
+      var select = el('select');
+      select.dataset.display = String(d.number);
+      var options = venues.indexOf(d.venue) >= 0 ? venues : [d.venue].concat(venues);
+      fillSelect(select, options, d.venue);
+      select.addEventListener('change', function () { hub.show(d.number, select.value, app.date); });
+      label.appendChild(select);
+      ui.tvList.appendChild(label);
+    });
+  }
 
   // ---- loading -------------------------------------------------------------
 
@@ -164,6 +189,8 @@
     app.fileName = file.name;
     app.workbook = result.workbook;
     app.written = [];
+    undoStack.length = 0;
+    updateUndoButton();
     E.applyWalkovers(result.games, E.loadWalkovers(storage));
     E.applyHidden(result.games, E.loadHidden(storage));
     E.applyShotClocks(result.games, E.loadShotClocks(storage));
@@ -179,6 +206,7 @@
     fillSelect(ui.date, app.dates, app.date);
     ui.dateWrap.hidden = app.dates.length < 2;
     [ui.openDisplay, ui.replace, ui.save].forEach(function (b) { b.disabled = false; });
+    renderTvList();
     document.title = file.name + ' · Referee Appointments';
 
     app.savedDiff = '{}';
@@ -241,6 +269,7 @@
       ui.games.appendChild(section);
     });
     if (!board.rounds.length) ui.games.appendChild(el('p', 'no-games', 'No games for this venue on this date.'));
+    refreshClashes();
   }
 
   // Venues down the left: click one to show its games.
@@ -253,7 +282,10 @@
       b.dataset.venue = v;
       if (v === app.venue) b.setAttribute('aria-current', 'true');
       b.appendChild(el('span', 'venue-name', v));
-      b.appendChild(el('span', 'venue-count', String(S.gamesFor(app.state.games, v, app.date).length)));
+      var meta = el('span', 'venue-meta');
+      meta.appendChild(el('span', 'venue-clash'));
+      meta.appendChild(el('span', 'venue-count', String(S.gamesFor(app.state.games, v, app.date).length)));
+      b.appendChild(meta);
       b.addEventListener('click', function () { selectVenue(v); });
       ui.venueList.appendChild(b);
     });
@@ -319,12 +351,17 @@
     var box = el('input', 'walkover-box');
     box.type = 'checkbox';
     box.checked = !!game.walkover;
+    function setWalkover(on) {
+      if (!E.setWalkover(app.state, game.id, on)) return false;
+      E.saveWalkover(storage, game.date, game.id, on);
+      return true;
+    }
     box.addEventListener('change', function () {
-      if (!E.setWalkover(app.state, game.id, box.checked)) return;
-      E.saveWalkover(storage, game.date, game.id, box.checked);
+      var on = box.checked;
+      if (!setWalkover(on)) return;
+      pushUndo((on ? 'walkover on ' : 'walkover taken off ') + where(game), function () { setWalkover(!on); });
       updateRowState(row, game);
-      hub.broadcast();
-      updateSummary();
+      afterFlagChange();
     });
     wo.appendChild(box);
     wo.appendChild(document.createTextNode(' Walkover'));
@@ -340,23 +377,33 @@
       shotSelect.appendChild(opt);
     });
     shotSelect.value = game.shotClock || '';
+    function setShotClock(value) {
+      if (!E.setShotClock(app.state, game.id, value)) return false;
+      E.saveShotClock(storage, game.date, game.id, value);
+      return true;
+    }
     shotSelect.addEventListener('change', function () {
-      if (!E.setShotClock(app.state, game.id, shotSelect.value)) return;
-      E.saveShotClock(storage, game.date, game.id, shotSelect.value);
+      var before = game.shotClock || '';
+      if (!setShotClock(shotSelect.value)) return;
+      pushUndo('shot clock on ' + where(game), function () { setShotClock(before); });
       updateRowState(row, game);
-      hub.broadcast();
+      afterFlagChange();
     });
     shot.appendChild(shotSelect);
     actions.appendChild(shot);
 
     var hide = el('button', 'hide-toggle');
     hide.type = 'button';
+    function setHidden(on) {
+      E.setHidden(app.state, game.id, on);
+      E.saveHidden(storage, game.date, game.id, on);
+    }
     hide.addEventListener('click', function () {
-      E.setHidden(app.state, game.id, !game.hidden);
-      E.saveHidden(storage, game.date, game.id, game.hidden);
+      var on = !game.hidden;
+      setHidden(on);
+      pushUndo((on ? 'removed from TV: ' : 'restored to TV: ') + where(game), function () { setHidden(!on); });
       updateRowState(row, game);
-      hub.broadcast();
-      updateSummary();
+      afterFlagChange();
     });
     actions.appendChild(hide);
     var more = el('button', 'more', 'More');
@@ -388,9 +435,14 @@
     box.type = 'checkbox';
     box.dataset.side = side;
     box.checked = side === 'home' ? game.homeProblem : game.awayProblem;
-    box.addEventListener('change', function () {
-      E.setProblemTeam(storage, name, box.checked);
+    function setProblem(on) {
+      E.setProblemTeam(storage, name, on);
       E.applyProblemTeams(app.state.games, E.loadProblemTeams(storage));
+    }
+    box.addEventListener('change', function () {
+      var on = box.checked;
+      setProblem(on);
+      pushUndo((on ? 'problem team: ' : 'no longer a problem team: ') + name, function () { setProblem(!on); });
       render();
       hub.broadcast();
     });
@@ -424,10 +476,14 @@
 
   function commitEdit(game, roleKey, value, input, row) {
     var name = N.normalize(value);
+    var before = game.officials[roleKey] || '';
     var changed = E.setOfficial(app.state, game.id, roleKey, name);
     input.value = name;
     if (!changed) return;
     if (name) N.rememberName(storage, name, app.fileRoster);
+    pushUndo((before || 'empty') + ' → ' + (name || 'empty') + ' (' + roleLabel(roleKey) + ', ' + where(game) + ')', function () {
+      E.setOfficial(app.state, game.id, roleKey, before);
+    });
     updateRowState(row, game);
     afterChange();
   }
@@ -436,7 +492,136 @@
     persist();
     hub.broadcast();
     updateSummary();
+    refreshClashes();
     setBanner('status', 'ok', '');
+  }
+
+  function afterFlagChange() {
+    hub.broadcast();
+    updateSummary();
+    refreshClashes();
+  }
+
+  function where(game) {
+    return game.court + ' at ' + S.formatTime(game.minutes);
+  }
+
+  // ---- undo ----------------------------------------------------------------
+  // Every change (names, Replace official, walkovers, shot clocks, removed games,
+  // problem teams) can be taken back, most recent first.
+
+  var MAX_UNDO = 100;
+  var undoStack = [];
+
+  function pushUndo(label, revert) {
+    undoStack.push({ label: label, revert: revert });
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    updateUndoButton();
+  }
+
+  function updateUndoButton() {
+    var last = undoStack[undoStack.length - 1];
+    ui.undo.disabled = !last;
+    ui.undo.title = last ? 'Undo: ' + last.label : 'Nothing to undo';
+    ui.undo.setAttribute('aria-label', last ? 'Undo: ' + last.label : 'Undo (nothing to undo)');
+  }
+
+  function undo() {
+    var last = undoStack.pop();
+    if (!last) return;
+    last.revert();
+    render();
+    afterChange();
+    updateUndoButton();
+    setBanner('status', 'ok', 'Undone: ' + last.label + '.');
+  }
+
+  // ---- double bookings -------------------------------------------------------
+  // Anyone placed in two games at once, at this venue or another one, gets a red
+  // name box with a note saying where else they are, plus a warning at the top.
+
+  var clashes = {};
+
+  function bookingText(b) {
+    var text = roleLabel(b.roleKey) + ' on ' + b.court;
+    if (b.venue !== app.venue) text += ' at ' + b.venue;
+    return text + ', ' + S.formatTime(b.minutes);
+  }
+
+  function refreshClashes() {
+    if (!app.state) return;
+    clashes = S.doubleBookings(app.state.games);
+    var byId = {};
+    app.state.games.forEach(function (g) { byId[g.id] = g; });
+
+    Array.prototype.forEach.call(ui.games.querySelectorAll('.game'), function (row) {
+      Array.prototype.forEach.call(row.querySelectorAll('input[data-role]'), function (input) {
+        var others = clashes[row.dataset.id + '|' + input.dataset.role];
+        var label = input.closest('.role');
+        var note = label.querySelector('.clash-note');
+        input.classList.toggle('clash', !!others);
+        if (others) input.setAttribute('aria-invalid', 'true');
+        else input.removeAttribute('aria-invalid');
+        if (!others) { if (note) note.remove(); return; }
+        if (!note) {
+          note = el('span', 'clash-note');
+          note.id = 'clash-' + row.dataset.id + '-' + input.dataset.role;
+          label.appendChild(note);
+          input.setAttribute('aria-describedby', note.id);
+        }
+        note.textContent = 'Also ' + others.map(function (o) {
+          return o.id === row.dataset.id ? 'as ' + roleLabel(o.roleKey) + ' in this game' : bookingText(o);
+        }).join('; ');
+        var extras = row.querySelector('.extras');
+        if (extras && extras.contains(input) && extras.hidden) {
+          extras.hidden = false;
+          row.querySelector('.more').textContent = 'Less';
+        }
+      });
+    });
+
+    // Warning at the top for this venue, and a mark on every venue with one.
+    var people = {};
+    var venuesWithClash = {};
+    var elsewhere = {};
+    Object.keys(clashes).forEach(function (k) {
+      var bar = k.lastIndexOf('|');
+      var game = byId[k.slice(0, bar)];
+      if (!game || game.date !== app.date) return;
+      venuesWithClash[game.venue] = true;
+      if (game.venue !== app.venue) {
+        // A clash elsewhere that doesn't involve this venue (those are listed below).
+        if (clashes[k].some(function (b) { return b.venue !== app.venue; })) elsewhere[game.venue] = true;
+        return;
+      }
+      var name = game.officials[k.slice(bar + 1)];
+      var p = people[name.toLowerCase()] = people[name.toLowerCase()] || { name: name, items: {} };
+      var mine = { roleKey: k.slice(bar + 1), court: game.court, venue: game.venue, minutes: game.minutes };
+      [mine].concat(clashes[k]).forEach(function (b) {
+        p.items[b.venue + '|' + b.minutes + '|' + b.court + '|' + b.roleKey] = b;
+      });
+    });
+    var lines = Object.keys(people).sort().map(function (k) {
+      var p = people[k];
+      var items = Object.keys(p.items).map(function (i) { return p.items[i]; })
+        .sort(function (a, b) { return a.minutes - b.minutes || S.courtSort(a.court, b.court); });
+      return p.name + ': ' + items.map(function (b) { return bookingText(b); }).join(' and ');
+    });
+    var text = '';
+    if (lines.length) text = 'Double-booked: ' + lines.join('. ') + '.';
+    if (Object.keys(elsewhere).length) {
+      text += (text ? ' ' : '') + (lines.length ? 'Other venues also have' : 'Other venues have') + ' double bookings (marked ! in the venue list).';
+    }
+    setBanner('clash', 'warn', text);
+
+    Array.prototype.forEach.call(ui.venueList.querySelectorAll('.venue-btn'), function (b) {
+      var mark = b.querySelector('.venue-clash');
+      var has = !!venuesWithClash[b.dataset.venue];
+      mark.hidden = !has;
+      mark.textContent = has ? '!' : '';
+      mark.title = has ? 'Someone is double-booked at this venue' : '';
+      b.setAttribute('aria-label', b.dataset.venue + (has ? ', has double-booked officials' : ''));
+    });
   }
 
   function persist() {
@@ -556,8 +741,13 @@
     var to = N.normalize(ui.replaceTo.value);
     var from = N.normalize(ui.replaceFrom.value);
     if (!plan.length || !to) return;
+    var keys = plan.map(function (p) { return p.gameId + '|' + p.roleKey; });
+    var before = E.valuesFor(app.state, keys);
     var changed = E.applyReplace(app.state, plan, to);
     N.rememberName(storage, to, app.fileRoster);
+    pushUndo('replace ' + from + ' with ' + to + ' (' + changed + ' game' + (changed === 1 ? '' : 's') + ')', function () {
+      E.applyDiff(app.state, before);
+    });
     ui.dialog.close();
     afterChange();
     render();
@@ -626,11 +816,43 @@
     app.date = ui.date.value;
     showDateWarning();
     render();
+    renderTvList();
   });
 
-  ui.openDisplay.addEventListener('click', function () {
-    var w = hub.openDisplay(app.venue, app.date);
-    if (!w) setBanner('error', 'error', 'The display window was blocked. Allow pop-ups for this page and try again.');
+  // With a TV plugged in as a second screen, Chrome and Edge can open the display
+  // straight onto it (after asking once to "manage windows on all your displays").
+  async function tvPlacement() {
+    if (!window.getScreenDetails || !window.screen || !window.screen.isExtended) return null;
+    try {
+      var details = await window.getScreenDetails();
+      return RAD.Channel.pickTvScreen(details.screens, details.currentScreen);
+    } catch (err) {
+      return null; // not allowed: open it on this screen as before
+    }
+  }
+
+  ui.openDisplay.addEventListener('click', async function () {
+    var placement = await tvPlacement();
+    var w = hub.openDisplay(app.venue, app.date, placement);
+    if (!w) {
+      setBanner('error', 'error', placement
+        ? 'The display window was blocked. Click Open display again (and allow pop-ups for this page if asked).'
+        : 'The display window was blocked. Allow pop-ups for this page and try again.');
+    } else {
+      setBanner('error', 'error', '');
+    }
+  });
+
+  ui.undo.addEventListener('click', undo);
+  // Ctrl+Z / Cmd+Z undoes the last change, except while typing in a name box
+  // (where it undoes the typing, as usual).
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase() !== 'z') return;
+    var t = e.target;
+    var typing = t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|search|time|)$/.test(t.type)));
+    if (typing || ui.dialog.open) return;
+    e.preventDefault();
+    undo();
   });
 
   ui.save.addEventListener('click', save);

@@ -439,3 +439,23 @@ body {
   font-weight: 700;
   text-align: center;
 }
+
+/* Shown when the display was opened onto the TV but the browser wouldn't make it
+   full screen by itself: one click anywhere does it. */
+.fs-hint {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: rgba(10, 17, 14, 0.82);
+  color: var(--text);
+  font-family: var(--display);
+  font-size: clamp(24px, 3vw, 80px);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  cursor: pointer;
+}

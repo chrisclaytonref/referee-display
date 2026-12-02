@@ -32,6 +32,11 @@
         </div>
       </nav>
 
+      <section class="tv-panel" id="tv-panel" aria-label="TV displays" hidden>
+        <div class="side-label">On the TV</div>
+        <div id="tv-list"></div>
+      </section>
+
       <div class="side-tools">
         <label class="field" id="date-wrap" hidden><span>Date</span><select id="date"></select></label>
         <label class="field"><span>Pretend it's</span><input type="time" id="pretend"></label>
@@ -68,6 +73,7 @@
         <span class="badge" id="preview-badge" hidden></span>
         <div class="actions-bar">
           <label class="button">Load file<input type="file" id="file" accept=".xlsx" hidden></label>
+          <button type="button" id="undo" disabled title="Nothing to undo">Undo</button>
           <button type="button" id="replace" disabled>Replace official</button>
           <button type="button" id="open-display" disabled>Open display</button>
           <button type="button" id="save" class="primary" disabled>Save to Excel</button>

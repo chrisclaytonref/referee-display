@@ -282,7 +282,7 @@ main { padding: 6px 24px 60px; }
 .role input { width: 100%; font-size: 14px; font-weight: 500; }
 .role input::placeholder { color: var(--faint); }
 /* Referee and umpire use the round's column captions instead of their own labels. */
-.game > .role > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.game > .role > span:not(.clash-note) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 
@@ -384,6 +384,28 @@ dialog h3 { margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--
   .round-head { display: none; }
   .game { grid-template-columns: 34px 1fr 1fr; }
   .game .info { grid-column: 2 / -1; }
-  .game > .role > span { position: static; width: auto; height: auto; clip: auto; }
+  .game > .role > span:not(.clash-note) { position: static; width: auto; height: auto; clip: auto; }
   .actions, .extras { grid-column: 1 / -1; }
+}
+
+/* TVs currently open, with the venue each one shows */
+.tv-panel { margin-top: 18px; }
+.tv-panel .field { margin: 0 8px 8px; }
+
+/* Double-booked officials: red name box, a note saying where else they are,
+   and a mark on any venue that has one. */
+.role input.clash { border-color: var(--error-line); box-shadow: 0 0 0 1px var(--error-line); background: var(--error-bg); }
+.clash-note { font-size: 11.5px; line-height: 1.3; color: var(--error-line); font-weight: 500; }
+.venue-meta { display: inline-flex; align-items: baseline; gap: 6px; flex: none; }
+.venue-clash {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--error-line);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
 }

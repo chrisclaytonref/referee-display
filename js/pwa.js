@@ -10,9 +10,16 @@
   var UPDATE_CHECK_MS = 30 * 60 * 1000;
 
   // Anonymous counts (see usage.js): which page opened, and whether from the installed app.
+  // Counted once per window, so reloads (including after an update) don't count again.
   function track(event, title) { if (window.RAD && RAD.Usage) RAD.Usage.track(event, title); }
   var installed = window.matchMedia && matchMedia('(display-mode: standalone)').matches;
-  track(isEditor ? 'editor-opened' : 'display-opened', installed ? 'installed app' : 'browser tab');
+  var openEvent = isEditor ? 'editor-opened' : 'display-opened';
+  var alreadyCounted = false;
+  try {
+    alreadyCounted = sessionStorage.getItem('rad.counted.' + openEvent) === '1';
+    sessionStorage.setItem('rad.counted.' + openEvent, '1');
+  } catch (e) { /* storage blocked: count it */ }
+  if (!alreadyCounted) track(openEvent, installed ? 'installed app' : 'browser tab');
 
   // Describe the app to the browser so Edge/Chrome offer "Install".
   var manifest = document.createElement('link');

@@ -6,6 +6,7 @@
 
   var Names = root.RAD.Names;
   var MAX_SUGGESTIONS = 8;
+  var LIST_ID = 'ac-list';
 
   var list = null;
   var current = null; // { input, items: [{label, value}], active, onCommit }
@@ -14,6 +15,7 @@
     if (list) return list;
     list = document.createElement('ul');
     list.className = 'ac-list';
+    list.id = LIST_ID;
     list.hidden = true;
     list.setAttribute('role', 'listbox');
     list.addEventListener('mousedown', function (e) {
@@ -27,9 +29,16 @@
     return list;
   }
 
+  // Screen readers follow the open list and the highlighted name through these.
+  function setExpanded(w, open) {
+    w.input.setAttribute('aria-expanded', String(open));
+    if (open && w.active >= 0) w.input.setAttribute('aria-activedescendant', LIST_ID + '-' + w.active);
+    else w.input.removeAttribute('aria-activedescendant');
+  }
+
   function close() {
     if (list) list.hidden = true;
-    if (current) { current.items = []; current.active = -1; }
+    if (current) { current.items = []; current.active = -1; setExpanded(current, false); }
   }
 
   function renderList(w) {
@@ -39,16 +48,19 @@
       var li = document.createElement('li');
       li.textContent = item.label;
       li.dataset.index = String(i);
+      li.id = LIST_ID + '-' + i;
       li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', String(i === w.active));
       li.className = (item.typed ? 'typed' : '') + (i === w.active ? ' active' : '');
       list.appendChild(li);
     });
-    if (!w.items.length) { list.hidden = true; return; }
+    if (!w.items.length) { list.hidden = true; setExpanded(w, false); return; }
     var r = w.input.getBoundingClientRect();
     list.style.left = (r.left + window.scrollX) + 'px';
     list.style.top = (r.bottom + window.scrollY + 2) + 'px';
     list.style.minWidth = r.width + 'px';
     list.hidden = false;
+    setExpanded(w, true);
   }
 
   function update(w) {
@@ -76,6 +88,11 @@
     var w = { input: input, getPool: getPool, onCommit: onCommit, items: [], active: -1 };
     input.setAttribute('autocomplete', 'off');
     input.setAttribute('spellcheck', 'false');
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-controls', LIST_ID);
+    input.setAttribute('aria-expanded', 'false');
+    ensureList();
 
     input.addEventListener('focus', function () { current = w; });
     input.addEventListener('input', function () { current = w; update(w); });

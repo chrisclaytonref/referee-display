@@ -177,8 +177,9 @@
   // and scorer included) counts as being rostered. Walkovers still count as rostered.
   var ON_COURT_ROLES = ['referee', 'umpire', 'traineeReferee', 'traineeUmpire'];
 
+  function fold(name) { return String(name).trim().replace(/\s+/g, ' ').toLowerCase(); }
+
   function offDuty(board) {
-    function fold(name) { return name.trim().replace(/\s+/g, ' ').toLowerCase(); }
     var spelling = {};
     var listable = {};
     var first = {};
@@ -206,6 +207,53 @@
         .filter(function (k) { return !onByRound[i][k] && first[k] < minutes && last[k] > minutes; })
         .map(function (k) { return spelling[k]; });
     });
+  }
+
+  // Officials booked in two places at once. Within a venue that means the same
+  // round; across venues, games whose times overlap (each venue's own round
+  // length). Being listed twice in one game counts too. Games removed from the
+  // TV (double-ups) and walkovers (not played) are left out.
+  // Returns { "gameId|roleKey": [{ id, venue, court, minutes, roleKey }, ...] }:
+  // for each booking, the other bookings it clashes with.
+  function doubleBookings(games) {
+    var active = games.filter(function (g) { return !g.hidden && !g.walkover && !Number.isNaN(g.minutes); });
+    var rounds = {};
+    active.forEach(function (g) {
+      var vd = g.venue + '|' + g.date;
+      (rounds[vd] = rounds[vd] || []).push(g.minutes);
+    });
+    var lengths = {};
+    Object.keys(rounds).forEach(function (vd) {
+      lengths[vd] = roundLength(uniqueSorted(rounds[vd], function (a, b) { return a - b; }));
+    });
+    var byPerson = {};
+    active.forEach(function (g) {
+      ROLES.forEach(function (r) {
+        var name = g.officials[r.key];
+        if (!name || !fold(name)) return;
+        var k = g.date + '|' + fold(name);
+        (byPerson[k] = byPerson[k] || []).push({
+          game: g, roleKey: r.key, start: g.minutes, end: g.minutes + lengths[g.venue + '|' + g.date]
+        });
+      });
+    });
+    var out = {};
+    function add(a, b) {
+      var k = a.game.id + '|' + a.roleKey;
+      (out[k] = out[k] || []).push({ id: b.game.id, venue: b.game.venue, court: b.game.court, minutes: b.game.minutes, roleKey: b.roleKey });
+    }
+    Object.keys(byPerson).forEach(function (k) {
+      var list = byPerson[k];
+      for (var i = 0; i < list.length; i++) {
+        for (var j = i + 1; j < list.length; j++) {
+          var a = list[i], b = list[j];
+          var clash = a.game === b.game ||
+            (a.game.venue === b.game.venue ? a.start === b.start : a.start < b.end && b.start < a.end);
+          if (clash) { add(a, b); add(b, a); }
+        }
+      }
+    });
+    return out;
   }
 
   function roundLength(rounds) {
@@ -268,6 +316,7 @@
     courtSort: courtSort,
     buildBoard: buildBoard,
     offDuty: offDuty,
+    doubleBookings: doubleBookings,
     roundLength: roundLength,
     phase: phase,
     minutesOfDay: minutesOfDay,
