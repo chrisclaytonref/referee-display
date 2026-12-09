@@ -339,7 +339,7 @@ main { padding: 6px 24px 60px; }
 
 /* Autocomplete */
 .ac-list {
-  position: absolute;
+  position: fixed;
   z-index: 20;
   margin: 0;
   padding: 4px;

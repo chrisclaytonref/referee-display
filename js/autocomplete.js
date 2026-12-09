@@ -1,6 +1,9 @@
 // Type-ahead name box. One shared suggestion list follows whichever input has focus.
 // Free text is always allowed: the list ends with a "Use … as typed" option, so a
 // new person whose name starts like a rostered one can still be entered exactly.
+// With { dropdown: true } the box also works like a dropdown: clicking it (or ↓)
+// lists every name, and typing narrows the list.
+// The list sits inside an open dialog when the box is in one, so it shows above it.
 (function (root) {
   'use strict';
 
@@ -26,6 +29,10 @@
     });
     document.body.appendChild(list);
     window.addEventListener('resize', close);
+    // Keep the list under its box when the page or dialog scrolls (but not when the list itself does).
+    window.addEventListener('scroll', function (e) {
+      if (e.target !== list && current && !list.hidden) place(current);
+    }, true);
     return list;
   }
 
@@ -55,21 +62,34 @@
       list.appendChild(li);
     });
     if (!w.items.length) { list.hidden = true; setExpanded(w, false); return; }
-    var r = w.input.getBoundingClientRect();
-    list.style.left = (r.left + window.scrollX) + 'px';
-    list.style.top = (r.bottom + window.scrollY + 2) + 'px';
-    list.style.minWidth = r.width + 'px';
+    var host = w.input.closest('dialog') || document.body;
+    if (list.parentNode !== host) host.appendChild(list);
+    place(w);
     list.hidden = false;
     setExpanded(w, true);
+    var active = list.children[w.active];
+    if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
   }
+
+  function place(w) {
+    var r = w.input.getBoundingClientRect();
+    list.style.left = r.left + 'px';
+    list.style.top = (r.bottom + 2) + 'px';
+    list.style.minWidth = r.width + 'px';
+    list.style.maxHeight = Math.max(120, Math.min(300, window.innerHeight - r.bottom - 12)) + 'px';
+  }
+
+  function byName(a, b) { return a.localeCompare(b); }
 
   function update(w) {
     var typed = w.input.value;
-    var names = Names.suggest(typed, w.getPool(), MAX_SUGGESTIONS);
+    var names = w.dropdown && !Names.normalize(typed)
+      ? w.getPool().slice().sort(byName)
+      : Names.suggest(typed, w.getPool(), w.dropdown ? Infinity : MAX_SUGGESTIONS);
     var exact = names.some(function (n) { return Names.sameName(n, typed); });
     if (names.length === 1 && exact) names = [];
     var items = names.map(function (n) { return { label: n, value: n }; });
-    if (items.length && !exact) {
+    if (items.length && !exact && Names.normalize(typed)) {
       var t = Names.normalize(typed);
       items.push({ label: 'Use "' + t + '" as typed', value: t, typed: true });
     }
@@ -84,8 +104,9 @@
     w.onCommit(value);
   }
 
-  function attach(input, getPool, onCommit) {
-    var w = { input: input, getPool: getPool, onCommit: onCommit, items: [], active: -1 };
+  function attach(input, getPool, onCommit, options) {
+    var w = { input: input, getPool: getPool, onCommit: onCommit, items: [], active: -1, dropdown: !!(options && options.dropdown) };
+    function isOpen() { return list && !list.hidden && current === w && w.items.length; }
     input.setAttribute('autocomplete', 'off');
     input.setAttribute('spellcheck', 'false');
     input.setAttribute('role', 'combobox');
@@ -94,11 +115,21 @@
     input.setAttribute('aria-expanded', 'false');
     ensureList();
 
-    input.addEventListener('focus', function () { current = w; });
+    input.addEventListener('focus', function () {
+      current = w;
+      if (w.dropdown) update(w);
+    });
+    input.addEventListener('click', function () {
+      if (w.dropdown && !isOpen()) { current = w; update(w); }
+    });
     input.addEventListener('input', function () { current = w; update(w); });
     input.addEventListener('keydown', function (e) {
-      var open = list && !list.hidden && current === w && w.items.length;
-      if (e.key === 'ArrowDown' && open) {
+      var open = isOpen();
+      if (e.key === 'ArrowDown' && !open && w.dropdown) {
+        e.preventDefault();
+        current = w;
+        update(w);
+      } else if (e.key === 'ArrowDown' && open) {
         e.preventDefault();
         w.active = (w.active + 1) % w.items.length;
         renderList(w);

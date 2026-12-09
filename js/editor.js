@@ -860,10 +860,17 @@
   ui.replaceCancel.addEventListener('click', function () { ui.dialog.close(); });
   ui.replaceApply.addEventListener('click', applyReplace);
   ui.replaceStart.addEventListener('change', renderReplacePreview);
+  // "Replace" lists the people still to officiate at this venue today; "With"
+  // lists every known name. Both narrow as you type, and a new name can be typed.
+  function replaceablePool() {
+    var nowMinutes = S.minutesOfDay(effectiveNow());
+    return N.rosterFromGames(currentGames().filter(function (g) { return g.minutes > nowMinutes; }));
+  }
   [ui.replaceFrom, ui.replaceTo].forEach(function (input) {
     input.addEventListener('input', renderReplacePreview);
-    AC.attach(input, pool, renderReplacePreview);
   });
+  AC.attach(ui.replaceFrom, replaceablePool, renderReplacePreview, { dropdown: true });
+  AC.attach(ui.replaceTo, pool, renderReplacePreview, { dropdown: true });
 
   // ---- theme ---------------------------------------------------------------
 
