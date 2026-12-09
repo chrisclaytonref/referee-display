@@ -117,9 +117,17 @@
     return uniqueSorted(games.map(function (g) { return g.venue; }), function (a, b) { return a.localeCompare(b); });
   }
 
+  // "9/12/2026", "09/12/2026" and "09/12/26" are all the same day.
   function dateKey(ddmmyyyy) {
-    var p = String(ddmmyyyy).split('/');
-    return p.length === 3 ? p[2] + p[1].padStart(2, '0') + p[0].padStart(2, '0') : String(ddmmyyyy);
+    var p = String(ddmmyyyy).trim().split('/');
+    if (p.length !== 3) return String(ddmmyyyy);
+    var year = p[2].trim();
+    if (/^\d{2}$/.test(year)) year = '20' + year;
+    return year + p[1].trim().padStart(2, '0') + p[0].trim().padStart(2, '0');
+  }
+
+  function sameDate(a, b) {
+    return dateKey(a) === dateKey(b);
   }
 
   function listDates(games) {
@@ -137,7 +145,8 @@
 
   function defaultDate(dates, today) {
     var t = formatDate(today);
-    return dates.indexOf(t) >= 0 ? t : dates[0];
+    var match = dates.filter(function (d) { return sameDate(d, t); })[0];
+    return match !== undefined ? match : dates[0];
   }
 
   function gamesFor(games, venue, date) {
@@ -312,6 +321,7 @@
     listDates: listDates,
     formatDate: formatDate,
     defaultDate: defaultDate,
+    sameDate: sameDate,
     gamesFor: gamesFor,
     courtSort: courtSort,
     buildBoard: buildBoard,

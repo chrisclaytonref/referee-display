@@ -242,7 +242,7 @@
 
   function showDateWarning() {
     var today = S.formatDate(new Date());
-    setBanner('date', 'warn', app.date && app.date !== today
+    setBanner('date', 'warn', app.date && !S.sameDate(app.date, today)
       ? 'This file is for ' + app.date + ', but today is ' + today + '. Times are shown as if the games were today.'
       : '');
   }
