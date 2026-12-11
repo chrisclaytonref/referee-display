@@ -9,6 +9,14 @@
 
   var NOTES = [
     {
+      version: '1.7',
+      date: '11 Dec 2026',
+      items: [
+        'The "update available" message can be hidden with × or "Remind me later". It comes back in an hour, or next time the program opens.',
+        'The "Updated" message has an × to dismiss it.'
+      ]
+    },
+    {
       version: '1.6',
       date: '11 Dec 2026',
       items: [

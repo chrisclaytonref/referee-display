@@ -749,6 +749,18 @@
     b.appendChild(btn);
   }
 
+  // An × in the corner of a message, to dismiss it.
+  function bannerClose(id) {
+    var b = document.querySelector('.banner[data-id="' + id + '"]');
+    if (!b) return;
+    var close = el('button', 'banner-close', '×');
+    close.type = 'button';
+    close.title = 'Dismiss';
+    close.setAttribute('aria-label', 'Dismiss this message');
+    close.addEventListener('click', function () { setBanner(id, 'ok', ''); });
+    b.appendChild(close);
+  }
+
   // ---- reopen last file ------------------------------------------------------
 
   function rememberFile(handle) {
@@ -1025,6 +1037,7 @@
       setBanner('version', 'ok', '');
       openWhatsNew();
     });
+    bannerClose('version');
   })();
 
   function download(buffer, name, type) {

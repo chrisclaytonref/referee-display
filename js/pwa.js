@@ -8,6 +8,7 @@
 
   var isEditor = !!document.getElementById('games');
   var UPDATE_CHECK_MS = 30 * 60 * 1000;
+  var REMIND_LATER_MS = 60 * 60 * 1000; // "Remind me later" brings the message back after an hour
 
   // Anonymous counts (see usage.js): which page opened, and whether from the installed app.
   // Counted once per window, so reloads (including after an update) don't count again.
@@ -52,6 +53,28 @@
     btn.textContent = 'Update now';
     btn.addEventListener('click', function () { track('update-installed'); worker.postMessage('skipWaiting'); });
     b.appendChild(btn);
+    // Not now: hide it, and show it again in an hour (or next time the program opens).
+    function later() {
+      b.remove();
+      setTimeout(function () {
+        if (worker.state === 'installed') showUpdateBanner(worker);
+      }, REMIND_LATER_MS);
+    }
+    var laterBtn = document.createElement('button');
+    laterBtn.type = 'button';
+    laterBtn.className = 'banner-btn';
+    laterBtn.textContent = 'Remind me later';
+    laterBtn.addEventListener('click', later);
+    b.appendChild(document.createTextNode(' '));
+    b.appendChild(laterBtn);
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'banner-close';
+    close.setAttribute('aria-label', 'Hide this message (it comes back later)');
+    close.title = 'Hide (comes back later)';
+    close.textContent = '×';
+    close.addEventListener('click', later);
+    b.appendChild(close);
     banners.prepend(b);
   }
 

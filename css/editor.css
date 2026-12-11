@@ -464,3 +464,22 @@ table.counts td.zero { color: var(--faint); }
 
 /* A small action inside a message at the top, e.g. "See what's new" */
 .banner-btn { margin-left: 4px; padding: 3px 10px; font-size: 12.5px; }
+
+/* × in the corner of a message that can be dismissed */
+.banner:has(.banner-close) { position: relative; padding-right: 44px; }
+.banner-close {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+}
+.banner-close:hover:not(:disabled) { color: var(--text); background: var(--hover-bg); }
+.banner-close:active:not(:disabled) { transform: translateY(-50%); }
