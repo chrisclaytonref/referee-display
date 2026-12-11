@@ -353,7 +353,7 @@
     }
     row.appendChild(court);
     var info = el('div', 'info');
-    info.appendChild(el('div', 'division', game.division));
+    if (game.division) info.appendChild(el('div', 'division', game.division));
     row.appendChild(info);
     var teams = el('div', 'teams');
     teams.appendChild(teamFlag(game, 'home'));

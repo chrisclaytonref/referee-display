@@ -16,7 +16,7 @@
   }
 
   function gameLine(g) {
-    return S.formatTime(g.minutes) + ', ' + g.court + ' (' + g.division + ': ' + g.home + ' v ' + g.away + ')';
+    return S.formatTime(g.minutes) + ', ' + g.court + ' (' + (g.division ? g.division + ': ' : '') + g.home + ' v ' + g.away + ')';
   }
 
   // Everything changed on one date compared with the file as loaded: names

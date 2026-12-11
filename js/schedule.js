@@ -60,6 +60,16 @@
     return t.h12 + ':' + t.min;
   }
 
+  // Refbook's Daily Grid export cuts the division to the start of the day name
+  // (e.g. "Wedn"), which says nothing useful: treat that as no division.
+  var DAY_NAMES = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+  function usefulDivision(division) {
+    var d = clean(division);
+    var lower = d.toLowerCase().replace(/\.$/, '');
+    if (lower.length >= 2 && DAY_NAMES.some(function (day) { return day.indexOf(lower) === 0; })) return '';
+    return d;
+  }
+
   function rowsToGames(header, rows) {
     var index = {};
     header.forEach(function (h, i) {
@@ -81,7 +91,7 @@
       var time = cell(row, 'TIME');
       games.push({
         id: id,
-        division: cell(row, 'DIVISION'),
+        division: usefulDivision(cell(row, 'DIVISION')),
         date: cell(row, 'DATE'),
         time: time,
         minutes: parseTime(time),
@@ -355,6 +365,7 @@
   }
 
   return {
+    usefulDivision: usefulDivision,
     ROLES: ROLES,
     REQUIRED_HEADERS: REQUIRED_HEADERS,
     parseTime: parseTime,

@@ -9,6 +9,14 @@
 
   var NOTES = [
     {
+      version: '1.9',
+      date: '12 Dec 2026',
+      items: [
+        "Reads refbook's newer Daily Grid export (a sheet per venue, a block per time) as well as the older one. Saving writes the changes back into the same grid.",
+        'When the file only has a cut-short division (like "Wedn"), it is left off the TV and the editor.'
+      ]
+    },
+    {
       version: '1.8',
       date: '11 Dec 2026',
       items: [

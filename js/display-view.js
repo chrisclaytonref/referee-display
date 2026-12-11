@@ -80,7 +80,7 @@
   function cardHTML(game, state, i, minutes) {
     var cls = 'card ' + state + (game.walkover ? ' walkover' : S.officialStatus(game) === 'none' ? ' no-officials' : '');
     return '<div class="' + cls + '" data-round="' + i + '">' +
-      '<div class="division">' + esc(shortDivision(game.division)) + '</div>' +
+      (game.division ? '<div class="division">' + esc(shortDivision(game.division)) + '</div>' : '') +
       (game.shotClock ? '<div class="shot-clock">' + CLOCK_ICON + esc(game.shotClock) + ' second shot clock</div>' : '') +
       '<div class="teams"><span class="team' + (game.homeProblem ? ' problem' : '') + '">' + esc(game.home) + '</span> <span class="vs">v</span> <span class="team' + (game.awayProblem ? ' problem' : '') + '">' + esc(game.away) + '</span></div>' +
       '<div class="officials">' + officialsHTML(game) + '</div>' +
