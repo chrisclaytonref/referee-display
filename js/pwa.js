@@ -92,10 +92,50 @@
     });
   }
 
-  navigator.serviceWorker.register('sw.js').then(function (reg) {
+  var registration = navigator.serviceWorker.register('sw.js').then(function (reg) {
     watchForUpdate(reg);
     setInterval(function () { reg.update().catch(function () {}); }, UPDATE_CHECK_MS);
-  }).catch(function () { /* no offline worker yet (e.g. not published): run normally */ });
+    return reg;
+  });
+  registration.catch(function () { /* no offline worker yet (e.g. not published): run normally */ });
+
+  // "Check for updates" next to the version in the editor. It checks straight
+  // away instead of waiting for the half-hourly check, and brings back the
+  // update message if it was hidden with "Remind me later".
+  var checkBtn = document.getElementById('check-updates');
+  if (checkBtn) {
+    var CHECK_LABEL = checkBtn.textContent;
+    checkBtn.hidden = false;
+    var say = function (text) {
+      checkBtn.textContent = text;
+      setTimeout(function () { checkBtn.textContent = CHECK_LABEL; checkBtn.disabled = false; }, 4000);
+    };
+    // A new version that is still downloading: wait (up to 30 s) until it's ready.
+    var whenReady = function (worker) {
+      return new Promise(function (resolve) {
+        if (!worker || worker.state === 'installed' || worker.state === 'redundant') return resolve(worker);
+        var timer = setTimeout(function () { resolve(worker); }, 30000);
+        worker.addEventListener('statechange', function () {
+          if (worker.state === 'installed' || worker.state === 'redundant') { clearTimeout(timer); resolve(worker); }
+        });
+      });
+    };
+    checkBtn.addEventListener('click', function () {
+      checkBtn.disabled = true;
+      checkBtn.textContent = 'Checking…';
+      if (!navigator.onLine) { say("Couldn't check: no internet"); return; }
+      registration.then(function (reg) {
+        return reg.update().then(function () { return whenReady(reg.installing || reg.waiting); }).then(function () {
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            showUpdateBanner(reg.waiting);
+            say('Update ready (see the top)');
+          } else {
+            say("You're up to date");
+          }
+        });
+      }).catch(function () { say("Couldn't check: try again later"); });
+    });
+  }
 
   // Offer an "Install app" button in the editor when the browser allows it.
   var installBtn = document.getElementById('install-app');

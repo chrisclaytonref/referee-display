@@ -440,6 +440,8 @@ dialog h3 { margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--
 /* Version link at the bottom of the sidebar */
 .version-link { border: 0; background: transparent; color: var(--faint); font-size: 12px; padding: 2px 4px; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
 .version-link:hover:not(:disabled) { color: var(--text); }
+.version-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.version-row .version-link:disabled { opacity: 1; cursor: default; text-decoration: none; }
 
 /* Reports and What's new */
 dialog.wide-dialog { width: min(1000px, 94vw); }

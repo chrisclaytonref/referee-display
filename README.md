@@ -41,7 +41,7 @@ Works in **Microsoft Edge** or **Google Chrome**, on Windows or Mac. No internet
 
 ### Good to know
 
-- **Version and what's new:** the version is at the bottom of the venue list. Click it to see what's changed. After an update, a green note at the top says so once.
+- **Version and what's new:** the version is at the bottom of the venue list. Click it to see what's changed. After an update, a green note at the top says so once. **Check for updates** next to it checks straight away rather than waiting for the half-hourly check (installed or web version only; the offline zip copy doesn't update itself).
 - **Unsaved changes are kept.** If the browser closes by accident, open the program and load the same file. It offers to restore your changes.
 - **On the TV,** games on now have a green outline, the next round yellow, and walkovers red.
 - **Games with no referee** are highlighted in the editor and greyed out on the TV as "No officials", since they're usually walkovers or forfeits.

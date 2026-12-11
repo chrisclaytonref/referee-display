@@ -9,6 +9,13 @@
 
   var NOTES = [
     {
+      version: '1.8',
+      date: '11 Dec 2026',
+      items: [
+        '"Check for updates" next to the version checks for a new version straight away, instead of waiting for the half-hourly check (installed or web version).'
+      ]
+    },
+    {
       version: '1.7',
       date: '11 Dec 2026',
       items: [
