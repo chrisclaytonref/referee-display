@@ -409,3 +409,58 @@ dialog h3 { margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--
   font-weight: 700;
   line-height: 1;
 }
+
+/* Find a person */
+.find { margin: 14px 0 4px; }
+.find .field { margin: 0 4px; }
+.find-panel { margin: 12px 24px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 1px 2px var(--shadow); }
+.find-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.find-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.find-results { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.find-results button { width: 100%; text-align: left; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 4px 12px; border-color: transparent; background: transparent; padding: 7px 8px; font-size: 13.5px; white-space: normal; }
+.find-results button:hover { background: var(--hover-bg); }
+.find-results .when { font-weight: 600; font-variant-numeric: tabular-nums; }
+.find-results .what { color: var(--muted); }
+.find-results .what b { color: var(--text); font-weight: 600; }
+.find-results .none { color: var(--muted); font-size: 13.5px; padding: 4px 8px; }
+.role input.found { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
+.game.flash { animation: flash 1.6s ease-out; }
+@keyframes flash { from { background: var(--ok-bg); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .game.flash { animation: none; outline: 2px solid var(--focus); } }
+
+/* Busy people in the name suggestions: greyed, with where they are */
+.ac-list li { display: flex; justify-content: space-between; gap: 14px; }
+.ac-list li.busy { color: var(--faint); }
+.ac-note { font-size: 12px; color: var(--faint); white-space: nowrap; }
+
+/* TV focus mode switch */
+.check-field { display: flex; align-items: flex-start; gap: 8px; margin: 2px 8px 0; font-size: 12.5px; color: var(--muted); line-height: 1.35; cursor: pointer; }
+.check-field input { margin-top: 2px; }
+
+/* Version link at the bottom of the sidebar */
+.version-link { border: 0; background: transparent; color: var(--faint); font-size: 12px; padding: 2px 4px; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+.version-link:hover:not(:disabled) { color: var(--text); }
+
+/* Reports and What's new */
+dialog.wide-dialog { width: min(1000px, 94vw); }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 10px 0 12px; }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted); padding: 8px 12px; font-weight: 500; }
+.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+.report-text { margin: 0; max-height: 46vh; overflow: auto; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--input-bg); font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; white-space: pre-wrap; }
+.report-tools { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.report-tools .hint { margin: 0; flex: 1; min-width: 220px; }
+.field.inline { flex-direction: row; align-items: center; gap: 8px; }
+.table-wrap { max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+table.counts { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.counts th, table.counts td { padding: 6px 9px; border-bottom: 1px solid var(--line-soft); text-align: right; white-space: nowrap; }
+table.counts th:first-child, table.counts td:first-child, table.counts th:last-child, table.counts td:last-child { text-align: left; }
+table.counts td:last-child { white-space: normal; min-width: 160px; color: var(--muted); }
+table.counts thead th { position: sticky; top: 0; background: var(--panel); font-weight: 600; color: var(--muted); }
+table.counts td.zero { color: var(--faint); }
+.close-row { border-top: 1px solid var(--line); padding-top: 12px; }
+#whats-new-list h3 { margin: 14px 0 4px; font-size: 14px; color: var(--text); }
+#whats-new-list h3 small { font-weight: 400; color: var(--muted); }
+#whats-new-list ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.5; }
+
+/* A small action inside a message at the top, e.g. "See what's new" */
+.banner-btn { margin-left: 4px; padding: 3px 10px; font-size: 12.5px; }

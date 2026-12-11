@@ -224,10 +224,15 @@
   // TV (double-ups) and walkovers (not played) are left out.
   // Returns { "gameId|roleKey": [{ id, venue, court, minutes, roleKey }, ...] }:
   // for each booking, the other bookings it clashes with.
-  function doubleBookings(games) {
-    var active = games.filter(function (g) { return !g.hidden && !g.walkover && !Number.isNaN(g.minutes); });
+  function activeGames(games) {
+    return games.filter(function (g) { return !g.hidden && !g.walkover && !Number.isNaN(g.minutes); });
+  }
+
+  // Round length per "venue|date", for working out which games overlap.
+  function roundLengths(games) {
     var rounds = {};
-    active.forEach(function (g) {
+    games.forEach(function (g) {
+      if (Number.isNaN(g.minutes)) return;
       var vd = g.venue + '|' + g.date;
       (rounds[vd] = rounds[vd] || []).push(g.minutes);
     });
@@ -235,32 +240,72 @@
     Object.keys(rounds).forEach(function (vd) {
       lengths[vd] = roundLength(uniqueSorted(rounds[vd], function (a, b) { return a - b; }));
     });
+    return lengths;
+  }
+
+  // Can one person do both games? Same venue: not in the same round. Different
+  // venues: not if the times overlap. The same game twice: no.
+  function gamesClash(a, b, lengths) {
+    if (a === b) return true;
+    if (a.date !== b.date) return false;
+    if (a.venue === b.venue) return a.minutes === b.minutes;
+    var aEnd = a.minutes + (lengths[a.venue + '|' + a.date] || DEFAULT_ROUND_LENGTH);
+    var bEnd = b.minutes + (lengths[b.venue + '|' + b.date] || DEFAULT_ROUND_LENGTH);
+    return a.minutes < bEnd && b.minutes < aEnd;
+  }
+
+  function booking(game, roleKey) {
+    return { id: game.id, venue: game.venue, court: game.court, minutes: game.minutes, roleKey: roleKey };
+  }
+
+  // Officials booked in two places at once. Within a venue that means the same
+  // round; across venues, games whose times overlap (each venue's own round
+  // length). Being listed twice in one game counts too. Games removed from the
+  // TV (double-ups) and walkovers (not played) are left out.
+  // Returns { "gameId|roleKey": [{ id, venue, court, minutes, roleKey }, ...] }:
+  // for each booking, the other bookings it clashes with.
+  function doubleBookings(games) {
+    var active = activeGames(games);
+    var lengths = roundLengths(active);
     var byPerson = {};
     active.forEach(function (g) {
       ROLES.forEach(function (r) {
         var name = g.officials[r.key];
         if (!name || !fold(name)) return;
         var k = g.date + '|' + fold(name);
-        (byPerson[k] = byPerson[k] || []).push({
-          game: g, roleKey: r.key, start: g.minutes, end: g.minutes + lengths[g.venue + '|' + g.date]
-        });
+        (byPerson[k] = byPerson[k] || []).push({ game: g, roleKey: r.key });
       });
     });
     var out = {};
     function add(a, b) {
       var k = a.game.id + '|' + a.roleKey;
-      (out[k] = out[k] || []).push({ id: b.game.id, venue: b.game.venue, court: b.game.court, minutes: b.game.minutes, roleKey: b.roleKey });
+      (out[k] = out[k] || []).push(booking(b.game, b.roleKey));
     }
     Object.keys(byPerson).forEach(function (k) {
       var list = byPerson[k];
       for (var i = 0; i < list.length; i++) {
         for (var j = i + 1; j < list.length; j++) {
-          var a = list[i], b = list[j];
-          var clash = a.game === b.game ||
-            (a.game.venue === b.game.venue ? a.start === b.start : a.start < b.end && b.start < a.end);
-          if (clash) { add(a, b); add(b, a); }
+          if (gamesClash(list[i].game, list[j].game, lengths)) { add(list[i], list[j]); add(list[j], list[i]); }
         }
       }
+    });
+    return out;
+  }
+
+  // Who can't take this spot because they're already in a game at the same time.
+  // Returns { foldedName: { id, venue, court, minutes, roleKey } } (their first clash).
+  function busyAt(games, game, roleKey) {
+    var active = activeGames(games);
+    var lengths = roundLengths(active);
+    var out = {};
+    active.forEach(function (g) {
+      if (!gamesClash(game, g, lengths)) return;
+      ROLES.forEach(function (r) {
+        if (g === game && r.key === roleKey) return;
+        var name = g.officials[r.key];
+        if (!name || !fold(name) || out[fold(name)]) return;
+        out[fold(name)] = booking(g, r.key);
+      });
     });
     return out;
   }
@@ -327,6 +372,8 @@
     buildBoard: buildBoard,
     offDuty: offDuty,
     doubleBookings: doubleBookings,
+    busyAt: busyAt,
+    foldName: fold,
     roundLength: roundLength,
     phase: phase,
     minutesOfDay: minutesOfDay,

@@ -31,6 +31,7 @@
   var board = S.buildBoard([]);
   var roundLen = S.roundLength([]);
   var clockOffsetMs = 0;
+  var focus = false;
   var dataVersion = 0;
   var renderedKey = '';
   var lastNowIndex = null;
@@ -55,12 +56,14 @@
     lastStateAt = Date.now();
     // The editor answers every 2 s hello; only rebuild when something changed,
     // so a rebuild never interrupts someone scrolling the TV.
-    var signature = JSON.stringify([payload.games || [], payload.clockOffsetMs || 0]);
+    var signature = JSON.stringify([payload.games || [], payload.clockOffsetMs || 0, !!payload.focus]);
     if (signature === lastSignature) return;
     lastSignature = signature;
     board = S.buildBoard(payload.games || []);
     roundLen = S.roundLength(board.rounds);
     clockOffsetMs = payload.clockOffsetMs || 0;
+    if (focus !== !!payload.focus) needsJump = true;
+    focus = !!payload.focus;
     dataVersion++;
     showMessage('');
     tick();
@@ -124,7 +127,7 @@
     var key = dataVersion + '|' + ph.state + '|' + ph.nowIndex + '|' + ph.nextIndex;
     if (key !== renderedKey) {
       var keepTop = el.scroller.scrollTop;
-      el.scroller.innerHTML = V.boardHTML(board, ph, target.venue, target.date);
+      el.scroller.innerHTML = V.boardHTML(board, ph, target.venue, target.date, { focus: focus });
       el.scroller.scrollTop = keepTop;
       // When the round rolls over, the new NOW and NEXT boxes slide in, court by court.
       if (lastNowIndex !== null && ph.nowIndex !== lastNowIndex) animateRoundChange();

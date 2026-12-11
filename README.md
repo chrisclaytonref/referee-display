@@ -17,14 +17,15 @@ Works in **Microsoft Edge** or **Google Chrome**, on Windows or Mac. No internet
 ## Using it on the night
 
 1. **Open the program.** Double-click `index.html` in this folder. If it opens in a different browser, right-click it → *Open with* → *Microsoft Edge*.
-2. **Load the appointments.** Click **Load file** and choose the `.xlsx` export, or drag the file onto the window.
+2. **Load the appointments.** Click **Load file** and choose the `.xlsx` export, or drag the file onto the window. Next time you open the program, a **Reopen …** button opens the same file in one click (Chrome and Edge, installed or web version; the browser may ask you to allow it).
 3. **Pick your venue** from the list down the left. The program remembers it for next time. To give the games more room, hide the list with the button at the top left (beside the venue name), and click it again to bring the list back.
 4. **Put it on the TV.** Click **Open display**.
    - **TV plugged in as a second screen (Chrome or Edge):** the display opens straight onto the TV. The first time, the browser asks to *manage windows on all your displays*: click **Allow**. It then goes full screen by itself, or shows **Click anywhere to go full screen**: click once on the TV to do it.
    - **Otherwise:** a new window opens. Drag it onto the TV screen, then **double-click** it to go full screen.
    - Double-click the TV to leave full screen. It scrolls with the mouse wheel or arrow keys if you want to look ahead or back. After 30 seconds it scrolls back to the games on now.
+   - **Focus mode:** tick **Focus mode** under **On the TV** to show just the round on now, the next one and the one after, bigger. Good for venues with lots of courts or a smaller TV. It's remembered on this laptop.
    - **Change what the TV shows:** while a display is open, **On the TV** appears under the venue list. Pick another venue there and the TV switches straight away, without reopening it. With more than one TV open, each has its own box.
-5. **Fix a name.** Click a Referee or Umpire box and start typing, and matching names appear. Use ↑/↓ and Enter, or click one. Someone who isn't on the list? Type their full name and press Enter. If the list still shows a similar name, pick the last option, **Use "…" as typed**. The program remembers new names for next time. Click **More** for trainee, coach and scorer boxes. The TV updates straight away.
+5. **Fix a name.** Click a Referee or Umpire box and start typing, and matching names appear. People who are free at that time come first; anyone already in a game then is greyed out at the bottom, with where they are (e.g. *on Court 3*). Use ↑/↓ and Enter, or click one. Someone who isn't on the list? Type their full name and press Enter. If the list still shows a similar name, pick the last option, **Use "…" as typed**. The program remembers new names for next time. Click **More** for trainee, coach and scorer boxes. The TV updates straight away.
 6. **Someone pulls out of several games?** Click **Replace official**. Pick who's out from the list (everyone still to officiate here today) and who's in (every known name), or start typing to narrow either list. A new name can still be typed in full. Then choose which round to start from. It lists every game that will change. Click **Apply**. Games already under way aren't changed.
    - **Made a mistake?** Click **Undo** at the top (or press Ctrl+Z, or Cmd+Z on a Mac) to take back the last change: a name, a whole Replace official, a walkover, a shot clock, a removed game or a problem team. Click it again to go further back. Hover over it to see what it will undo.
    - **Double-booked?** If someone ends up in two games at the same time, at this venue or another one, both name boxes turn red with a note saying where else they are, and a warning lists them at the top. Venues with a double booking get a red **!** in the venue list. Walkovers and games removed from the TV don't count.
@@ -32,10 +33,15 @@ Works in **Microsoft Edge** or **Google Chrome**, on Windows or Mac. No internet
 8. **A game listed twice (double-up)?** Click **Remove from TV** on the extra one. It disappears from the TV, and its officials no longer count for that round. It stays in the editor, faded, with a **Restore to TV** button in case you change your mind. Like walkovers, removals are remembered on this laptop and don't change the Excel file.
 9. **Shot clock game?** Use the **Shot clock** pill on that game to pick **14 sec** or **24 sec** (or **None**). The TV shows a clock icon and **14 second shot clock** or **24 second shot clock** under the division. Like walkovers, this is remembered on this laptop for that game and isn't written into the Excel file.
 10. **Problem team (behaviour)?** Tick the box beside that team's name. The team shows in orange on the TV in every game it plays. This is remembered on the laptop by team name, so it's still ticked in next week's roster. Untick it to clear.
-11. **Save.** Click **Save to Excel**. It saves a copy named like `Appointments__21_10_2026 (edited).xlsx`, and you choose the folder. You can load that file again later.
+11. **Save.** Click **Save to Excel**. The first time, it suggests a copy named like `Appointments__21_10_2026 (edited).xlsx` and you choose the folder. After that, **Save to Excel** saves straight to that same file with no questions (hover over it to see which file). To put a copy somewhere else, use **Save a copy somewhere else…** in the green "Saved" message. You can load the saved file again later.
+12. **Where's someone tonight?** Type their name in **Find a person** at the top of the venue list. It lists all their games today at every venue, and highlights their name boxes. Click a game to jump to it.
+13. **Reports.** Click **Reports** at the bottom of the venue list:
+    - **Tonight's changes:** every name change, walkover and removed game today, compared with the file as it was loaded, grouped by venue. Click **Copy** and paste it into an email to the appointments coordinator, or **Email…** to start one.
+    - **Games per official:** each person's games today, split by role, with walkovers, first and last game, and venues. Show **This venue** or **All venues**. **Copy for Excel** pastes straight into a spreadsheet.
 
 ### Good to know
 
+- **Version and what's new:** the version is at the bottom of the venue list. Click it to see what's changed. After an update, a green note at the top says so once.
 - **Unsaved changes are kept.** If the browser closes by accident, open the program and load the same file. It offers to restore your changes.
 - **On the TV,** games on now have a green outline, the next round yellow, and walkovers red.
 - **Games with no referee** are highlighted in the editor and greyed out on the TV as "No officials", since they're usually walkovers or forfeits.

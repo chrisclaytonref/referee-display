@@ -10,6 +10,8 @@
   var AC = RAD.Autocomplete;
 
   var LAST_VENUE_KEY = 'rad.lastVenue';
+  var TV_FOCUS_KEY = 'rad.tvFocus';
+  var SEEN_VERSION_KEY = 'rad.seenVersion';
   var SIDEBAR_KEY = 'rad.sidebar';
   var EXTRA_ROLES = S.ROLES.filter(function (r) { return r.key !== 'referee' && r.key !== 'umpire'; });
   var MAIN_ROLES = S.ROLES.filter(function (r) { return r.key === 'referee' || r.key === 'umpire'; });
@@ -59,6 +61,21 @@
     tvPanel: $('tv-panel'),
     tvList: $('tv-list'),
     replace: $('replace'),
+    findWrap: $('find-wrap'),
+    find: $('find'),
+    findPanel: $('find-panel'),
+    findTitle: $('find-title'),
+    findResults: $('find-results'),
+    findClose: $('find-close'),
+    tvFocus: $('tv-focus'),
+    reopen: $('reopen'),
+    reports: $('reports'),
+    reportsDialog: $('reports-dialog'),
+    changesText: $('changes-text'),
+    countsTable: $('counts-table'),
+    countsScope: $('counts-scope'),
+    version: $('version'),
+    whatsNew: $('whats-new-dialog'),
     save: $('save'),
     pretend: $('pretend'),
     realTime: $('real-time'),
@@ -132,7 +149,8 @@
       venue: venue,
       date: date,
       games: S.gamesFor(app.state.games, venue, date).filter(function (g) { return !g.hidden; }),
-      clockOffsetMs: app.clockOffsetMs
+      clockOffsetMs: app.clockOffsetMs,
+      focus: storage.getItem(TV_FOCUS_KEY) === '1'
     };
   }, renderTvList);
   setInterval(hub.prune, 2000);
@@ -170,7 +188,8 @@
     });
   }
 
-  async function loadFile(file) {
+  // handle: the file as picked with the browser's file access, so it can be reopened.
+  async function loadFile(file, handle) {
     if (!file) return;
     var result;
     try {
@@ -205,8 +224,10 @@
 
     fillSelect(ui.date, app.dates, app.date);
     ui.dateWrap.hidden = app.dates.length < 2;
-    [ui.openDisplay, ui.replace, ui.save].forEach(function (b) { b.disabled = false; });
+    [ui.openDisplay, ui.replace, ui.save, ui.reports].forEach(function (b) { b.disabled = false; });
+    ui.findWrap.hidden = false;
     renderTvList();
+    rememberFile(handle);
     document.title = file.name + ' · Referee Appointments';
 
     app.savedDiff = '{}';
@@ -270,6 +291,7 @@
     });
     if (!board.rounds.length) ui.games.appendChild(el('p', 'no-games', 'No games for this venue on this date.'));
     refreshClashes();
+    renderFind();
   }
 
   // Venues down the left: click one to show its games.
@@ -460,9 +482,25 @@
     input.type = 'text';
     input.value = game.officials[role.key] || '';
     input.dataset.role = role.key;
-    AC.attach(input, pool, function (value) { commitEdit(game, role.key, value, input, row); });
+    AC.attach(input, pool, function (value) { commitEdit(game, role.key, value, input, row); }, {
+      busy: function () { return busyNotes(game, role.key); }
+    });
     label.appendChild(input);
     return label;
+  }
+
+  // People who can't take this spot because they're in another game at the same
+  // time, with a short note of where. They're listed last, greyed.
+  function busyNotes(game, roleKey) {
+    var busy = S.busyAt(app.state.games, game, roleKey);
+    var notes = {};
+    Object.keys(busy).forEach(function (k) {
+      var b = busy[k];
+      if (b.id === game.id) notes[k] = 'in this game (' + roleLabel(b.roleKey) + ')';
+      else if (b.venue === game.venue) notes[k] = 'on ' + b.court;
+      else notes[k] = 'at ' + b.venue + ', ' + S.formatTime(b.minutes);
+    });
+    return notes;
   }
 
   function updateRowState(row, game) {
@@ -493,6 +531,7 @@
     hub.broadcast();
     updateSummary();
     refreshClashes();
+    renderFind();
     setBanner('status', 'ok', '');
   }
 
@@ -633,8 +672,10 @@
 
   // ---- saving --------------------------------------------------------------
 
-  async function save() {
+  // forcePicker: "Save a copy somewhere else" always asks where.
+  async function save(forcePicker) {
     if (!app.state) return;
+    forcePicker = forcePicker === true;
     var name = W.editedFileName(app.fileName);
     var buffer;
     try {
@@ -649,6 +690,18 @@
       return;
     }
     var savedAs = name;
+    // After the first save, later saves go straight to the same file.
+    if (app.saveHandle && !forcePicker && await RAD.Recent.allowed(app.saveHandle, 'readwrite')) {
+      try {
+        var direct = await app.saveHandle.createWritable();
+        await direct.write(buffer);
+        await direct.close();
+        finishSave(app.saveHandle.name || name);
+        return;
+      } catch (err) {
+        app.saveHandle = null; // moved or deleted: ask where to save instead
+      }
+    }
     if (window.showSaveFilePicker) {
       try {
         var handle = await window.showSaveFilePicker({
@@ -659,6 +712,8 @@
         await writable.write(buffer);
         await writable.close();
         savedAs = handle.name || name;
+        app.saveHandle = handle;
+        RAD.Recent.put('save:' + app.fileName, handle);
       } catch (err) {
         if (err && err.name === 'AbortError') return;
         if (err && err.name !== 'SecurityError' && err.name !== 'NotAllowedError') {
@@ -670,11 +725,307 @@
     } else {
       download(buffer, name);
     }
+    finishSave(savedAs);
+  }
+
+  function finishSave(savedAs) {
     storage.removeItem(E.autosaveKey(app.fileName, app.dates));
     app.savedDiff = JSON.stringify(E.diff(app.state));
     setBanner('error', 'error', '');
-    setBanner('status', 'ok', 'Saved ' + savedAs);
+    setBanner('status', 'ok', 'Saved ' + savedAs + '.');
+    if (app.saveHandle) {
+      ui.save.title = 'Saves to ' + (app.saveHandle.name || savedAs);
+      bannerButton('status', 'Save a copy somewhere else…', function () { save(true); });
+    }
   }
+
+  function bannerButton(id, label, onClick) {
+    var b = document.querySelector('.banner[data-id="' + id + '"]');
+    if (!b) return;
+    var btn = el('button', 'banner-btn', label);
+    btn.type = 'button';
+    btn.addEventListener('click', onClick);
+    b.appendChild(document.createTextNode(' '));
+    b.appendChild(btn);
+  }
+
+  // ---- reopen last file ------------------------------------------------------
+
+  function rememberFile(handle) {
+    app.saveHandle = null;
+    ui.save.title = '';
+    if (!RAD.Recent.supported()) return;
+    if (handle) RAD.Recent.put('last-open', handle);
+    var fileName = app.fileName;
+    RAD.Recent.get('save:' + fileName).then(function (h) {
+      if (h && app.fileName === fileName) {
+        app.saveHandle = h;
+        ui.save.title = 'Saves to ' + h.name;
+      }
+    });
+  }
+
+  async function pickAndLoad() {
+    var handles;
+    try {
+      handles = await window.showOpenFilePicker({
+        types: [{ description: 'Excel workbook', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }]
+      });
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      ui.file.click(); // the browser won't allow it here: use the ordinary file box
+      return;
+    }
+    loadFile(await handles[0].getFile(), handles[0]);
+  }
+
+  async function reopen() {
+    var handle = await RAD.Recent.get('last-open');
+    if (!handle) return;
+    if (!(await RAD.Recent.allowed(handle, 'read'))) {
+      setBanner('error', 'error', "The browser didn't allow opening " + handle.name + '. Use Load file instead.');
+      return;
+    }
+    try {
+      loadFile(await handle.getFile(), handle);
+    } catch (err) {
+      RAD.Recent.remove('last-open');
+      ui.reopen.hidden = true;
+      setBanner('error', 'error', handle.name + ' has been moved or deleted. Use Load file to open it.');
+    }
+  }
+
+  if (RAD.Recent.supported()) {
+    RAD.Recent.get('last-open').then(function (h) {
+      if (!h || app.state) return;
+      ui.reopen.textContent = 'Reopen ' + h.name;
+      ui.reopen.hidden = false;
+    });
+    ui.file.closest('label').addEventListener('click', function (e) {
+      if (e.target === ui.file) return;
+      e.preventDefault();
+      pickAndLoad();
+    });
+  }
+  ui.reopen.addEventListener('click', reopen);
+
+  // ---- find a person -----------------------------------------------------------
+  // Every game a person has on this date, at every venue. Click one to go to it.
+
+  app.find = '';
+
+  function showFind(name) {
+    app.find = N.normalize(name);
+    renderFind();
+  }
+
+  function renderFind() {
+    if (!app.state) return;
+    Array.prototype.forEach.call(ui.games.querySelectorAll('input[data-role]'), function (input) {
+      input.classList.toggle('found', !!app.find && N.sameName(input.value, app.find));
+    });
+    ui.findPanel.hidden = !app.find;
+    if (!app.find) return;
+    var hits = [];
+    app.state.games.forEach(function (g) {
+      if (g.date !== app.date) return;
+      S.ROLES.forEach(function (r) {
+        if (g.officials[r.key] && N.sameName(g.officials[r.key], app.find)) hits.push({ game: g, roleKey: r.key });
+      });
+    });
+    hits.sort(function (a, b) {
+      return a.game.minutes - b.game.minutes || a.game.venue.localeCompare(b.game.venue) || S.courtSort(a.game.court, b.game.court);
+    });
+    var name = hits.length ? hits[0].game.officials[hits[0].roleKey] : app.find;
+    ui.findTitle.textContent = hits.length
+      ? name + ': ' + hits.length + ' game' + (hits.length === 1 ? '' : 's') + ' on ' + longDate(app.date)
+      : 'No games for ' + name + ' on ' + longDate(app.date);
+    ui.findResults.innerHTML = '';
+    hits.forEach(function (h) {
+      var g = h.game;
+      var li = el('li');
+      var b = el('button');
+      b.type = 'button';
+      b.appendChild(el('span', 'when', S.formatTime(g.minutes)));
+      var what = el('span', 'what');
+      what.appendChild(el('b', null, roleLabel(h.roleKey) + ', ' + g.court));
+      what.appendChild(document.createTextNode(' · ' + g.venue + ' · ' + g.home + ' v ' + g.away +
+        (g.walkover ? ' (walkover)' : '') + (g.hidden ? ' (removed from TV)' : '')));
+      b.appendChild(what);
+      b.addEventListener('click', function () { goToGame(g, h.roleKey); });
+      li.appendChild(b);
+      ui.findResults.appendChild(li);
+    });
+  }
+
+  function goToGame(game, roleKey) {
+    if (game.venue !== app.venue) selectVenue(game.venue);
+    var row = ui.games.querySelector('.game[data-id="' + CSS.escape(game.id) + '"]');
+    if (!row) return;
+    var input = row.querySelector('input[data-role="' + roleKey + '"]');
+    var extras = row.querySelector('.extras');
+    if (input && extras && extras.contains(input) && extras.hidden) {
+      extras.hidden = false;
+      row.querySelector('.more').textContent = 'Less';
+    }
+    var smooth = !window.matchMedia || !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    row.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
+    row.classList.remove('flash');
+    void row.offsetWidth;
+    row.classList.add('flash');
+  }
+
+  AC.attach(ui.find, pool, showFind);
+  ui.find.addEventListener('input', function () { if (!N.normalize(ui.find.value)) showFind(''); });
+  ui.findClose.addEventListener('click', function () {
+    ui.find.value = '';
+    showFind('');
+  });
+
+  // ---- reports -------------------------------------------------------------------
+
+  function fullDate(ddmmyyyy) {
+    var p = String(ddmmyyyy).split('/');
+    var d = new Date(Number(p[2].length === 2 ? '20' + p[2] : p[2]), Number(p[1]) - 1, Number(p[0]));
+    if (isNaN(d.getTime())) return ddmmyyyy;
+    return d.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function changesReport() {
+    var list = RAD.Reports.changes(app.state.games, app.state.original, app.date);
+    return RAD.Reports.changesText(list, { dateLabel: fullDate(app.date), fileName: app.fileName });
+  }
+
+  function countRows() {
+    return RAD.Reports.gamesPerOfficial(app.state.games, app.date, ui.countsScope.value === 'all' ? null : app.venue);
+  }
+
+  function renderCounts() {
+    var rows = countRows();
+    var table = ui.countsTable;
+    table.innerHTML = '';
+    var thead = el('thead');
+    var tr = el('tr');
+    RAD.Reports.COLUMNS.forEach(function (c) { var th = el('th', null, c); th.scope = 'col'; tr.appendChild(th); });
+    thead.appendChild(tr);
+    table.appendChild(thead);
+    var tbody = el('tbody');
+    rows.forEach(function (r) {
+      var row = el('tr');
+      RAD.Reports.rowCells(r).forEach(function (cell, i) {
+        var td = el(i === 0 ? 'th' : 'td', cell === 0 ? 'zero' : null, String(cell));
+        if (i === 0) td.scope = 'row';
+        row.appendChild(td);
+      });
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+    if (!rows.length) {
+      var empty = el('tr');
+      var td = el('td', null, 'No officials.');
+      td.colSpan = RAD.Reports.COLUMNS.length;
+      empty.appendChild(td);
+      tbody.appendChild(empty);
+    }
+  }
+
+  function selectTab(which) {
+    ['changes', 'counts'].forEach(function (t) {
+      $('tab-' + t).setAttribute('aria-selected', String(t === which));
+      $('panel-' + t).hidden = t !== which;
+    });
+  }
+
+  function openReports() {
+    if (!app.state) return;
+    ui.changesText.textContent = changesReport();
+    ui.countsScope.options[0].textContent = 'This venue (' + app.venue + ')';
+    renderCounts();
+    selectTab('changes');
+    ui.reportsDialog.showModal();
+  }
+
+  // Copies straight away during the click (works everywhere), using the newer
+  // clipboard API only if that fails. The button says whether it worked.
+  function copyText(text, button) {
+    var was = button.dataset.label || button.textContent;
+    button.dataset.label = was;
+    function show(ok) {
+      button.textContent = ok ? 'Copied' : "Couldn't copy: select the text and press Ctrl+C";
+      setTimeout(function () { button.textContent = was; }, 2200);
+    }
+    if (fallbackCopy(text)) { show(true); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { show(true); }, function () { show(false); });
+    } else {
+      show(false);
+    }
+  }
+
+  function fallbackCopy(text) {
+    var area = el('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '0';
+    area.style.opacity = '0';
+    ui.reportsDialog.appendChild(area);
+    area.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    area.remove();
+    return ok;
+  }
+
+  ui.reports.addEventListener('click', openReports);
+  $('reports-close').addEventListener('click', function () { ui.reportsDialog.close(); });
+  $('tab-changes').addEventListener('click', function () { selectTab('changes'); });
+  $('tab-counts').addEventListener('click', function () { selectTab('counts'); });
+  ui.countsScope.addEventListener('change', renderCounts);
+  $('changes-copy').addEventListener('click', function () { copyText(ui.changesText.textContent, this); });
+  $('counts-copy').addEventListener('click', function () { copyText(RAD.Reports.gamesPerOfficialText(countRows()), this); });
+  $('changes-email').addEventListener('click', function () {
+    var subject = 'Referee appointment changes: ' + fullDate(app.date);
+    location.href = 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(ui.changesText.textContent);
+  });
+
+  // ---- version and what's new ------------------------------------------------------
+
+  function openWhatsNew() {
+    var list = $('whats-new-list');
+    list.innerHTML = '';
+    RAD.Version.NOTES.forEach(function (n) {
+      var h = el('h3', null, 'Version ' + n.version + ' ');
+      h.appendChild(el('small', null, n.date));
+      list.appendChild(h);
+      var ul = el('ul');
+      n.items.forEach(function (item) { ul.appendChild(el('li', null, item)); });
+      list.appendChild(ul);
+    });
+    ui.whatsNew.showModal();
+  }
+
+  ui.version.textContent = 'Version ' + RAD.Version.NUMBER + " · What's new";
+  ui.version.addEventListener('click', openWhatsNew);
+  $('whats-new-close').addEventListener('click', function () { ui.whatsNew.close(); });
+
+  // After an update, say so once (not on a laptop's very first use).
+  (function () {
+    var seen = storage.getItem(SEEN_VERSION_KEY);
+    var usedBefore = !!seen;
+    try {
+      for (var i = 0; !usedBefore && i < localStorage.length; i++) {
+        if (localStorage.key(i).indexOf('rad.') === 0) usedBefore = true;
+      }
+    } catch (e) { /* storage unavailable */ }
+    storage.setItem(SEEN_VERSION_KEY, RAD.Version.NUMBER);
+    if (!usedBefore || seen === RAD.Version.NUMBER) return;
+    setBanner('version', 'ok', 'Updated to version ' + RAD.Version.NUMBER + '.');
+    bannerButton('version', "See what's new", function () {
+      setBanner('version', 'ok', '');
+      openWhatsNew();
+    });
+  })();
 
   function download(buffer, name, type) {
     var blob = new Blob([buffer], { type: type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
@@ -844,6 +1195,13 @@
   });
 
   ui.undo.addEventListener('click', undo);
+
+  ui.tvFocus.checked = storage.getItem(TV_FOCUS_KEY) === '1';
+  ui.tvFocus.addEventListener('change', function () {
+    if (ui.tvFocus.checked) storage.setItem(TV_FOCUS_KEY, '1');
+    else storage.removeItem(TV_FOCUS_KEY);
+    hub.broadcast();
+  });
   // Ctrl+Z / Cmd+Z undoes the last change, except while typing in a name box
   // (where it undoes the typing, as usual).
   document.addEventListener('keydown', function (e) {
@@ -855,7 +1213,7 @@
     undo();
   });
 
-  ui.save.addEventListener('click', save);
+  ui.save.addEventListener('click', function () { save(false); });
   ui.replace.addEventListener('click', openReplace);
   ui.replaceCancel.addEventListener('click', function () { ui.dialog.close(); });
   ui.replaceApply.addEventListener('click', applyReplace);

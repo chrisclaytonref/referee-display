@@ -25,6 +25,10 @@
     <aside class="sidebar" id="sidebar" aria-label="Venues and settings">
       <img class="logo" src="img/waverley-officials.png" alt="Waverley Officials">
 
+      <div class="find" id="find-wrap" hidden>
+        <label class="field"><span>Find a person</span><input type="search" id="find" placeholder="Type a name"></label>
+      </div>
+
       <nav class="venues" aria-label="Venue">
         <div class="side-label">Venue</div>
         <div class="venue-list" id="venue-list">
@@ -35,12 +39,14 @@
       <section class="tv-panel" id="tv-panel" aria-label="TV displays" hidden>
         <div class="side-label">On the TV</div>
         <div id="tv-list"></div>
+        <label class="check-field" title="Shows just the round on now, the next one and the one after, bigger"><input type="checkbox" id="tv-focus"> Focus mode (now, next and one more, bigger)</label>
       </section>
 
       <div class="side-tools">
         <label class="field" id="date-wrap" hidden><span>Date</span><select id="date"></select></label>
         <label class="field"><span>Pretend it's</span><input type="time" id="pretend"></label>
         <button type="button" id="real-time" hidden>Use real time</button>
+        <button type="button" id="reports" disabled>Reports</button>
         <div class="field">
           <span>Settings</span>
           <div class="settings-io">
@@ -56,6 +62,7 @@
             <option value="dark">Dark</option>
           </select>
         </label>
+        <button type="button" class="version-link" id="version">Version</button>
       </div>
     </aside>
 
@@ -82,11 +89,20 @@
 
       <div id="banners"></div>
 
+      <section class="find-panel" id="find-panel" aria-live="polite" hidden>
+        <div class="find-head">
+          <h2 id="find-title"></h2>
+          <button type="button" class="icon-btn" id="find-close" aria-label="Close the search">×</button>
+        </div>
+        <ul class="find-results" id="find-results"></ul>
+      </section>
+
       <main id="games">
         <div class="empty-state">
           <img class="logo" src="img/waverley-officials.png" alt="Waverley Officials">
           <p><strong>Load an appointments file (.xlsx) to start.</strong></p>
           <p>Click <em>Load file</em>, or drag the file onto this window.</p>
+          <p><button type="button" class="primary" id="reopen" hidden></button></p>
         </div>
       </main>
     </div>
@@ -109,6 +125,44 @@
     </form>
   </dialog>
 
+  <dialog id="reports-dialog" class="wide-dialog" aria-labelledby="reports-title">
+    <h2 id="reports-title">Reports</h2>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-changes" aria-selected="true" aria-controls="panel-changes">Tonight's changes</button>
+      <button type="button" role="tab" id="tab-counts" aria-selected="false" aria-controls="panel-counts">Games per official</button>
+    </div>
+    <div role="tabpanel" id="panel-changes" aria-labelledby="tab-changes">
+      <p class="hint">Every name change, walkover and removed game today, compared with the file as it was loaded. Copy it into an email for the appointments coordinator.</p>
+      <pre class="report-text" id="changes-text"></pre>
+      <div class="dialog-buttons">
+        <button type="button" id="changes-email">Email…</button>
+        <button type="button" id="changes-copy" class="primary">Copy</button>
+      </div>
+    </div>
+    <div role="tabpanel" id="panel-counts" aria-labelledby="tab-counts" hidden>
+      <div class="report-tools">
+        <label class="field inline"><span>Show</span>
+          <select id="counts-scope">
+            <option value="venue">This venue</option>
+            <option value="all">All venues</option>
+          </select>
+        </label>
+        <p class="hint">Games removed from the TV aren't counted. Walkovers are, and also have their own column.</p>
+      </div>
+      <div class="table-wrap"><table class="counts" id="counts-table"></table></div>
+      <div class="dialog-buttons">
+        <button type="button" id="counts-copy" class="primary">Copy for Excel</button>
+      </div>
+    </div>
+    <div class="dialog-buttons close-row"><button type="button" id="reports-close">Close</button></div>
+  </dialog>
+
+  <dialog id="whats-new-dialog" aria-labelledby="whats-new-title">
+    <h2 id="whats-new-title">What's new</h2>
+    <div id="whats-new-list"></div>
+    <div class="dialog-buttons"><button type="button" id="whats-new-close" class="primary">Close</button></div>
+  </dialog>
+
   <script src="vendor/exceljs.min.js"></script>
   <script src="js/schedule.js"></script>
   <script src="js/names.js"></script>
@@ -118,6 +172,9 @@
   <script src="js/channel.js"></script>
   <script src="js/autocomplete.js"></script>
   <script src="js/settings.js"></script>
+  <script src="js/reports.js"></script>
+  <script src="js/version.js"></script>
+  <script src="js/recent.js"></script>
   <script src="js/usage.js"></script>
   <script src="js/editor.js"></script>
   <script src="js/pwa.js"></script>

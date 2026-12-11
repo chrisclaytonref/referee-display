@@ -459,3 +459,15 @@ body {
   text-transform: uppercase;
   cursor: pointer;
 }
+
+/* Focus mode (turned on from the editor): only now, next and the round after,
+   about a fifth bigger, for venues with lots of courts or a smaller TV. */
+.board.focus .rl-time { font-size: clamp(20px, 2.5vw, 68px); }
+.board.focus .rl-state { font-size: clamp(13px, 1.2vw, 33px); }
+.board.focus .rl-off { font-size: clamp(12px, 0.88vw, 25px); }
+.board.focus .card .division { font-size: clamp(13px, 1.1vw, 31px); }
+.board.focus .card .teams { font-size: clamp(16px, 1.45vw, 41px); }
+.board.focus .card .main-off,
+.board.focus .card .none-off { font-size: clamp(18px, 1.65vw, 46px); }
+.board.focus .card .extra-off { font-size: clamp(13px, 1.15vw, 32px); }
+.board.focus .card .shot-clock { font-size: clamp(14px, 1.2vw, 34px); }

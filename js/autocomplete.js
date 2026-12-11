@@ -4,6 +4,8 @@
 // With { dropdown: true } the box also works like a dropdown: clicking it (or ↓)
 // lists every name, and typing narrows the list.
 // The list sits inside an open dialog when the box is in one, so it shows above it.
+// With { busy: fn } the list puts free people first: fn() returns
+// { "lower-case name": "on Court 3" } for people who can't take this spot.
 (function (root) {
   'use strict';
 
@@ -54,11 +56,17 @@
     w.items.forEach(function (item, i) {
       var li = document.createElement('li');
       li.textContent = item.label;
+      if (item.note) {
+        var note = document.createElement('span');
+        note.className = 'ac-note';
+        note.textContent = item.note;
+        li.appendChild(note);
+      }
       li.dataset.index = String(i);
       li.id = LIST_ID + '-' + i;
       li.setAttribute('role', 'option');
       li.setAttribute('aria-selected', String(i === w.active));
-      li.className = (item.typed ? 'typed' : '') + (i === w.active ? ' active' : '');
+      li.className = (item.typed ? 'typed' : '') + (item.note ? ' busy' : '') + (i === w.active ? ' active' : '');
       list.appendChild(li);
     });
     if (!w.items.length) { list.hidden = true; setExpanded(w, false); return; }
@@ -85,10 +93,17 @@
     var typed = w.input.value;
     var names = w.dropdown && !Names.normalize(typed)
       ? w.getPool().slice().sort(byName)
-      : Names.suggest(typed, w.getPool(), w.dropdown ? Infinity : MAX_SUGGESTIONS);
+      : Names.suggest(typed, w.getPool(), w.dropdown || w.busy ? Infinity : MAX_SUGGESTIONS);
     var exact = names.some(function (n) { return Names.sameName(n, typed); });
     if (names.length === 1 && exact) names = [];
-    var items = names.map(function (n) { return { label: n, value: n }; });
+    var busy = w.busy ? w.busy() : {};
+    var items = names.map(function (n) {
+      var note = busy[n.trim().replace(/\s+/g, ' ').toLowerCase()];
+      return { label: n, value: n, note: note || '' };
+    });
+    // Free people first; those already busy at this time after them, greyed.
+    items = items.filter(function (it) { return !it.note; }).concat(items.filter(function (it) { return it.note; }));
+    if (!w.dropdown) items = items.slice(0, MAX_SUGGESTIONS);
     if (items.length && !exact && Names.normalize(typed)) {
       var t = Names.normalize(typed);
       items.push({ label: 'Use "' + t + '" as typed', value: t, typed: true });
@@ -105,7 +120,10 @@
   }
 
   function attach(input, getPool, onCommit, options) {
-    var w = { input: input, getPool: getPool, onCommit: onCommit, items: [], active: -1, dropdown: !!(options && options.dropdown) };
+    var w = {
+      input: input, getPool: getPool, onCommit: onCommit, items: [], active: -1,
+      dropdown: !!(options && options.dropdown), busy: options && options.busy
+    };
     function isOpen() { return list && !list.hidden && current === w && w.items.length; }
     input.setAttribute('autocomplete', 'off');
     input.setAttribute('spellcheck', 'false');

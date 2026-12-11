@@ -87,15 +87,29 @@
       '</div>';
   }
 
-  function boardHTML(board, ph, venue, date) {
+  // Focus mode shows just the round on now (or the first to come), the next one and
+  // the one after, bigger. Returns the round indexes to show.
+  var FOCUS_ROUNDS = 3;
+  function focusRounds(board, ph) {
+    var start = ph.nowIndex >= 0 ? ph.nowIndex : ph.nextIndex >= 0 ? ph.nextIndex : 0;
+    var out = [];
+    for (var i = start; i < Math.min(board.rounds.length, start + FOCUS_ROUNDS); i++) out.push(i);
+    return out;
+  }
+
+  // opts: { focus: true } for focus mode.
+  function boardHTML(board, ph, venue, date, opts) {
     if (ph.state === 'empty' || !board.rounds.length) {
       return '<div class="no-games">No games for ' + esc(venue) + ' on ' + esc(date) + '</div>';
     }
-    var html = '<div class="board" style="--courts:' + board.courts.length + '">';
+    var focus = !!(opts && opts.focus);
+    var shown = focus ? focusRounds(board, ph) : null;
+    var html = '<div class="board' + (focus ? ' focus' : '') + '" style="--courts:' + board.courts.length + '">';
     html += '<div class="corner"></div>';
     board.courts.forEach(function (c) { html += '<div class="court-head">' + esc(c) + '</div>'; });
     var off = S.offDuty(board);
     board.rounds.forEach(function (minutes, i) {
+      if (shown && shown.indexOf(i) < 0) return;
       var state = roundState(i, ph);
       html += '<div class="round-label ' + state + '" data-round="' + i + '">' +
         '<div class="rl-time">' + esc(S.shortTime(minutes)) + '</div>' +
@@ -110,5 +124,5 @@
     return html + '</div>';
   }
 
-  return { headerText: headerText, boardHTML: boardHTML, escapeHTML: esc };
+  return { headerText: headerText, boardHTML: boardHTML, focusRounds: focusRounds, escapeHTML: esc };
 });
